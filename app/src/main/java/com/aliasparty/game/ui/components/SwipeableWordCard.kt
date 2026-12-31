@@ -1,6 +1,7 @@
 package com.aliasparty.game.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -40,12 +41,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -65,6 +66,8 @@ import com.aliasparty.game.ui.theme.WordCardInk
 import com.aliasparty.game.ui.theme.WordCardMutedInk
 import com.aliasparty.game.ui.theme.WordCardWhite
 import com.aliasparty.game.ui.theme.pointsBadgeColor
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -94,17 +97,23 @@ fun SwipeableWordDeck(
     val haptics = LocalHapticFeedback.current
     var deckSize by remember { mutableStateOf(IntSize(1, 1)) }
 
+    val thresholdPx = with(density) { 88.dp.toPx() }
+    val deadzonePx = with(density) { 10.dp.toPx() }
+    val minFlickDistancePx = with(density) { 24.dp.toPx() }
+    val velocityThresholdPx = with(density) { 450.dp.toPx() }
+    val backCardOffsetPx = with(density) { 12.dp.toPx() }
+
+    val offsetX = remember(currentWord.id) { Animatable(0f) }
+    val offsetY = remember(currentWord.id) { Animatable(0f) }
+    val rotation = remember(currentWord.id) { Animatable(0f) }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .onSizeChanged { deckSize = it },
         contentAlignment = Alignment.Center
     ) {
-        val dragProgressState = remember { mutableStateOf(0f) }
-
         if (nextWord != null) {
-            val scale = 0.94f + 0.06f * dragProgressState.value.coerceIn(0f, 1f)
-            val translateY = with(density) { (12.dp.toPx()) * (1f - dragProgressState.value.coerceIn(0f, 1f)) }
             WordCardFace(
                 word = nextWord,
                 showTaboo = showTaboo,
@@ -113,32 +122,40 @@ fun SwipeableWordDeck(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
+                        val progress = (abs(offsetY.value) / thresholdPx).coerceIn(0f, 1f)
+                        val scale = 0.94f + 0.06f * progress
                         scaleX = scale
                         scaleY = scale
-                        translationY = translateY
-                        alpha = 0.65f + 0.35f * dragProgressState.value.coerceIn(0f, 1f)
+                        translationY = backCardOffsetPx * (1f - progress)
+                        alpha = 0.65f + 0.35f * progress
                     }
             )
         }
 
         androidx.compose.runtime.key(currentWord.id) {
             val scope = rememberCoroutineScope()
-            val offsetY = remember { Animatable(0f) }
-            val offsetX = remember { Animatable(0f) }
-            val rotation = remember { Animatable(0f) }
-            val isCommitting = remember { mutableStateOf(false) }
+            var snapBackJob by remember { mutableStateOf<Job?>(null) }
+            var commitJob by remember { mutableStateOf<Job?>(null) }
+            var pendingOutcome by remember { mutableStateOf<WordOutcome?>(null) }
+            var hasCommitted by remember { mutableStateOf(false) }
 
-            val thresholdPx = with(density) { 110.dp.toPx() }
-            val flingDistance = (deckSize.height.takeIf { it > 0 } ?: 1200) * 1.45f
+            val flingDistance = (deckSize.height.takeIf { it > 0 } ?: 1200) * 1.25f
 
-            val progress = (abs(offsetY.value) / thresholdPx).coerceIn(0f, 1f)
-            LaunchedEffect(progress) {
-                dragProgressState.value = progress
+            fun finishCommitOnce(outcome: WordOutcome) {
+                if (hasCommitted) return
+                hasCommitted = true
+                currentOnCommit(outcome)
             }
 
             fun commitAnimated(outcome: WordOutcome) {
-                if (isCommitting.value) return
-                isCommitting.value = true
+                val activePending = pendingOutcome
+                if (activePending != null) {
+                    commitJob?.cancel()
+                    finishCommitOnce(activePending)
+                    return
+                }
+                pendingOutcome = outcome
+                snapBackJob?.cancel()
                 haptics.performHapticFeedback(
                     if (outcome == WordOutcome.GUESSED) {
                         HapticFeedbackType.LongPress
@@ -147,29 +164,41 @@ fun SwipeableWordDeck(
                     }
                 )
                 val targetY = if (outcome == WordOutcome.GUESSED) -flingDistance else flingDistance
-                val targetRot = if (outcome == WordOutcome.GUESSED) -7f else 7f
-                scope.launch {
-                    launch { offsetY.animateTo(targetY, tween(durationMillis = 220)) }
-                    launch { rotation.animateTo(targetRot, tween(durationMillis = 220)) }
-                    kotlinx.coroutines.delay(200)
-                    dragProgressState.value = 0f
-                    currentOnCommit(outcome)
+                val targetRot = if (outcome == WordOutcome.GUESSED) -6f else 6f
+                commitJob = scope.launch {
+                    val yAnim = launch {
+                        offsetY.animateTo(
+                            targetValue = targetY,
+                            animationSpec = tween(durationMillis = 115, easing = FastOutLinearInEasing)
+                        )
+                    }
+                    launch {
+                        rotation.animateTo(
+                            targetValue = targetRot,
+                            animationSpec = tween(durationMillis = 115, easing = FastOutLinearInEasing)
+                        )
+                    }
+                    yAnim.join()
+                    finishCommitOnce(outcome)
+                }
+            }
+
+            fun springBack() {
+                snapBackJob?.cancel()
+                snapBackJob = scope.launch {
+                    val spec = spring<Float>(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessHigh
+                    )
+                    launch { offsetY.animateTo(0f, spec) }
+                    launch { offsetX.animateTo(0f, spec) }
+                    launch { rotation.animateTo(0f, spec) }
                 }
             }
 
             LaunchedEffect(trigger, currentWord.id) {
                 trigger.onProgrammaticSwipe = { outcome -> commitAnimated(outcome) }
             }
-
-            val swipeAlpha = (abs(offsetY.value) / (thresholdPx * 0.9f)).coerceIn(0f, 1f)
-            val isDraggingUp = offsetY.value < -12f
-            val isDraggingDown = offsetY.value > 12f
-            val overlayColor = when {
-                isDraggingUp -> GuessedGreen
-                isDraggingDown -> SkipRed
-                else -> Color.Transparent
-            }
-            val stampTextColor = if (isDraggingUp) OnGuessedGreen else Color.White
 
             Box(
                 modifier = Modifier
@@ -180,60 +209,41 @@ fun SwipeableWordDeck(
                         rotationZ = rotation.value
                     }
                     .pointerInput(currentWord.id) {
+                        val velocityTracker = VelocityTracker()
                         detectDragGestures(
+                            onDragStart = {
+                                if (pendingOutcome != null) return@detectDragGestures
+                                snapBackJob?.cancel()
+                                velocityTracker.resetTracking()
+                            },
                             onDragEnd = {
-                                if (isCommitting.value) return@detectDragGestures
+                                if (pendingOutcome != null) return@detectDragGestures
+                                val velocityY = velocityTracker.calculateVelocity().y
                                 when {
-                                    offsetY.value <= -thresholdPx -> commitAnimated(WordOutcome.GUESSED)
-                                    offsetY.value >= thresholdPx -> commitAnimated(WordOutcome.SKIPPED)
-                                    else -> scope.launch {
-                                        launch {
-                                            offsetY.animateTo(
-                                                0f,
-                                                spring(
-                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                    stiffness = Spring.StiffnessMedium
-                                                )
-                                            )
-                                        }
-                                        launch {
-                                            offsetX.animateTo(
-                                                0f,
-                                                spring(
-                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                    stiffness = Spring.StiffnessMedium
-                                                )
-                                            )
-                                        }
-                                        launch {
-                                            rotation.animateTo(
-                                                0f,
-                                                spring(
-                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                    stiffness = Spring.StiffnessMedium
-                                                )
-                                            )
-                                        }
-                                    }
+                                    offsetY.value <= -thresholdPx ||
+                                        (velocityY <= -velocityThresholdPx && offsetY.value < -minFlickDistancePx) ->
+                                        commitAnimated(WordOutcome.GUESSED)
+                                    offsetY.value >= thresholdPx ||
+                                        (velocityY >= velocityThresholdPx && offsetY.value > minFlickDistancePx) ->
+                                        commitAnimated(WordOutcome.SKIPPED)
+                                    else -> springBack()
                                 }
                             },
                             onDragCancel = {
-                                if (isCommitting.value) return@detectDragGestures
-                                scope.launch {
-                                    launch { offsetY.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
-                                    launch { offsetX.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
-                                    launch { rotation.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) }
+                                if (pendingOutcome == null) {
+                                    springBack()
                                 }
                             },
                             onDrag = { change, dragAmount ->
-                                if (isCommitting.value) return@detectDragGestures
+                                if (pendingOutcome != null) return@detectDragGestures
                                 change.consume()
-                                scope.launch {
-                                    val newX = offsetX.value + dragAmount.x * 0.25f
-                                    val newY = offsetY.value + dragAmount.y
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                val newX = offsetX.value + dragAmount.x * 0.22f
+                                val newY = offsetY.value + dragAmount.y
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                     offsetX.snapTo(newX)
                                     offsetY.snapTo(newY)
-                                    rotation.snapTo((newX / 32f).coerceIn(-9f, 9f))
+                                    rotation.snapTo((newX / 34f).coerceIn(-8f, 8f))
                                 }
                             }
                         )
@@ -247,55 +257,74 @@ fun SwipeableWordDeck(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Functional drag state overlay
-                if (isDraggingUp || isDraggingDown) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(overlayColor.copy(alpha = 0.16f * swipeAlpha))
-                            .border(
-                                width = 3.dp,
-                                color = overlayColor.copy(alpha = 0.9f * swipeAlpha),
-                                shape = RoundedCornerShape(24.dp)
-                            ),
-                        contentAlignment = if (isDraggingUp) Alignment.BottomCenter else Alignment.TopCenter
-                    ) {
-                        Surface(
-                            color = overlayColor,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .padding(24.dp)
-                                .alpha(swipeAlpha)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isDraggingUp) {
-                                        Icons.Rounded.CheckCircle
-                                    } else {
-                                        Icons.Rounded.Close
-                                    },
-                                    contentDescription = null,
-                                    tint = stampTextColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = if (isDraggingUp) "УГАДАНО" else "ПРОПУСК",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Black,
-                                        letterSpacing = 0.6.sp
-                                    ),
-                                    color = stampTextColor
-                                )
-                            }
-                        }
+                // Always-composed draw-phase overlays to avoid mid-drag layout passes
+                SwipeStampOverlay(
+                    isGuessed = true,
+                    alphaProvider = {
+                        ((-offsetY.value - deadzonePx) / (thresholdPx * 0.85f)).coerceIn(0f, 1f)
                     }
-                }
+                )
+                SwipeStampOverlay(
+                    isGuessed = false,
+                    alphaProvider = {
+                        ((offsetY.value - deadzonePx) / (thresholdPx * 0.85f)).coerceIn(0f, 1f)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwipeStampOverlay(
+    isGuessed: Boolean,
+    alphaProvider: () -> Float
+) {
+    val overlayColor = if (isGuessed) GuessedGreen else SkipRed
+    val stampTextColor = if (isGuessed) OnGuessedGreen else Color.White
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = alphaProvider() }
+            .clip(RoundedCornerShape(24.dp))
+            .background(overlayColor.copy(alpha = 0.16f))
+            .border(
+                width = 3.dp,
+                color = overlayColor.copy(alpha = 0.9f),
+                shape = RoundedCornerShape(24.dp)
+            ),
+        contentAlignment = if (isGuessed) Alignment.BottomCenter else Alignment.TopCenter
+    ) {
+        Surface(
+            color = overlayColor,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.padding(24.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+            ) {
+                Icon(
+                    imageVector = if (isGuessed) {
+                        Icons.Rounded.CheckCircle
+                    } else {
+                        Icons.Rounded.Close
+                    },
+                    contentDescription = null,
+                    tint = stampTextColor,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = if (isGuessed) "УГАДАНО" else "ПРОПУСК",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.6.sp
+                    ),
+                    color = stampTextColor
+                )
             }
         }
     }
@@ -314,7 +343,7 @@ private fun WordCardFace(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         color = cardColor,
-        shadowElevation = 6.dp
+        shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
@@ -375,12 +404,14 @@ private fun WordCardFace(
             }
 
             // Center main word with smart sizing for long Russian words
-            val longestToken = word.word.split(" ").maxOfOrNull { it.length } ?: word.word.length
-            val wordFontSize = when {
-                longestToken >= 15 || word.word.length >= 20 -> 26.sp
-                longestToken >= 12 || word.word.length >= 16 -> 30.sp
-                longestToken >= 9 -> 34.sp
-                else -> 38.sp
+            val wordFontSize = remember(word.word) {
+                val longestToken = word.word.split(" ").maxOfOrNull { it.length } ?: word.word.length
+                when {
+                    longestToken >= 15 || word.word.length >= 20 -> 26.sp
+                    longestToken >= 12 || word.word.length >= 16 -> 30.sp
+                    longestToken >= 9 -> 34.sp
+                    else -> 38.sp
+                }
             }
             Box(
                 modifier = Modifier

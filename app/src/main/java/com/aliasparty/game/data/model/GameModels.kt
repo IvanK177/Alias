@@ -1,8 +1,10 @@
 package com.aliasparty.game.data.model
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 import java.util.Locale
 
+@Immutable
 @Serializable
 data class WordItem(
     val id: Int,
@@ -12,6 +14,7 @@ data class WordItem(
     val category: String
 )
 
+@Immutable
 @Serializable
 data class RoundModifier(
     val title: String,
@@ -24,6 +27,7 @@ data class GameDatabase(
     val modifiers: List<RoundModifier>
 )
 
+@Immutable
 data class Team(
     val id: Int,
     val name: String,
@@ -61,6 +65,7 @@ enum class SoundPack(
     MUTE("Без звука", "Тихий режим")
 }
 
+@Immutable
 data class DeckInfo(
     val id: String,
     val title: String,
@@ -87,6 +92,7 @@ object GameCategories {
     val ALL: List<String> = DECKS.map { it.id }
 }
 
+@Immutable
 data class MatchSettings(
     val teams: List<Team> = defaultTeams(),
     val selectedCategories: Set<String> = GameCategories.ALL.toSet(),
@@ -123,17 +129,20 @@ enum class WordOutcome {
     SKIPPED
 }
 
+@Immutable
 data class PlayedWord(
     val word: WordItem,
     val outcome: WordOutcome,
     val durationMillis: Long = 0L
 )
 
+@Immutable
 data class KillerWordAward(
     val word: String,
     val durationMillis: Long
 )
 
+@Immutable
 data class MachineGunAward(
     val teamName: String,
     val teamColorIndex: Int,
@@ -141,12 +150,14 @@ data class MachineGunAward(
     val avgSecondsPerWord: Double
 )
 
+@Immutable
 data class SkipMasterAward(
     val teamName: String,
     val teamColorIndex: Int,
     val skipCount: Int
 )
 
+@Immutable
 data class MatchNominations(
     val killerWord: KillerWordAward? = null,
     val machineGun: MachineGunAward? = null,
@@ -159,6 +170,7 @@ enum class GoldenMomentType(val label: String) {
     FINAL_PANIC("Финал")
 }
 
+@Immutable
 data class GoldenMoment(
     val id: String,
     val roundNumber: Int,
@@ -172,6 +184,7 @@ data class GoldenMoment(
     val trimEndMillis: Long
 )
 
+@Immutable
 data class GameUiState(
     val isDataLoaded: Boolean = false,
     val dataError: String? = null,

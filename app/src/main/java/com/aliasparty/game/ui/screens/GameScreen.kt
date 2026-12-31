@@ -121,33 +121,6 @@ fun GameScreen(
         )
     }
 
-    val totalSeconds = uiState.settings.roundDurationSeconds.coerceAtLeast(1)
-    val timerFractionTarget = (uiState.remainingSeconds.toFloat() / totalSeconds.toFloat()).coerceIn(0f, 1f)
-    val timerFraction by animateFloatAsState(
-        targetValue = timerFractionTarget,
-        animationSpec = tween(durationMillis = 300),
-        label = "timerFraction"
-    )
-    val isUrgent = uiState.remainingSeconds <= 10
-    val timerColor by animateColorAsState(
-        targetValue = when {
-            uiState.remainingSeconds <= 10 -> SkipRed
-            uiState.remainingSeconds <= 20 -> PartyGold
-            else -> TextPrimary
-        },
-        label = "timerColor"
-    )
-    val pulseTransition = rememberInfiniteTransition(label = "urgentPulse")
-    val urgentScale by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.07f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 420),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "urgentScale"
-    )
-
     val activeTeam = uiState.currentTeam
     val activeTeamColor = teamColor(activeTeam?.colorIndex ?: 0)
 
@@ -215,26 +188,11 @@ fun GameScreen(
                     }
                 }
 
-                // Clean flat timer badge
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isUrgent) SkipRed.copy(alpha = 0.18f) else PartySurface,
-                    modifier = Modifier.graphicsLayer {
-                        val s = if (isUrgent && uiState.isRoundActive) urgentScale else 1f
-                        scaleX = s
-                        scaleY = s
-                    }
-                ) {
-                    Text(
-                        text = formatTimer(uiState.remainingSeconds),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = timerColor,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
+                // Isolated flat timer badge so urgent pulse never recomposes the card deck
+                GameTimerBadge(
+                    remainingSeconds = uiState.remainingSeconds,
+                    isRoundActive = uiState.isRoundActive
+                )
 
                 IconButton(
                     onClick = { showFinishDialog = true },
@@ -251,16 +209,10 @@ fun GameScreen(
                 }
             }
 
-            // Clean progress bar
-            LinearProgressIndicator(
-                progress = { timerFraction },
-                color = if (isUrgent) SkipRed else if (uiState.remainingSeconds <= 20) PartyGold else AccentPrimary,
-                trackColor = PartySurfaceElevated,
-                strokeCap = StrokeCap.Round,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(50))
+            // Isolated progress bar
+            GameTimerProgressBar(
+                remainingSeconds = uiState.remainingSeconds,
+                totalSeconds = uiState.settings.roundDurationSeconds
             )
 
             // Active modifier reminder (soft indigo highlight so players never miss the rule)
@@ -426,6 +378,83 @@ fun GameScreen(
             }
         }
     }
+}
+
+@Composable
+private fun GameTimerBadge(
+    remainingSeconds: Int,
+    isRoundActive: Boolean
+) {
+    val isUrgent = remainingSeconds <= 10
+    val timerColor by animateColorAsState(
+        targetValue = when {
+            remainingSeconds <= 10 -> SkipRed
+            remainingSeconds <= 20 -> PartyGold
+            else -> TextPrimary
+        },
+        label = "timerColor"
+    )
+
+    val pulseModifier = if (isUrgent && isRoundActive) {
+        val pulseTransition = rememberInfiniteTransition(label = "urgentPulse")
+        val urgentScale by pulseTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.07f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 420),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "urgentScale"
+        )
+        Modifier.graphicsLayer {
+            scaleX = urgentScale
+            scaleY = urgentScale
+        }
+    } else {
+        Modifier
+    }
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (isUrgent) SkipRed.copy(alpha = 0.18f) else PartySurface,
+        modifier = pulseModifier
+    ) {
+        Text(
+            text = formatTimer(remainingSeconds),
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum"
+            ),
+            color = timerColor,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun GameTimerProgressBar(
+    remainingSeconds: Int,
+    totalSeconds: Int
+) {
+    val safeTotal = totalSeconds.coerceAtLeast(1)
+    val isUrgent = remainingSeconds <= 10
+    val timerFractionTarget = (remainingSeconds.toFloat() / safeTotal.toFloat()).coerceIn(0f, 1f)
+    val timerFraction by animateFloatAsState(
+        targetValue = timerFractionTarget,
+        animationSpec = tween(durationMillis = 300),
+        label = "timerFraction"
+    )
+
+    LinearProgressIndicator(
+        progress = { timerFraction },
+        color = if (isUrgent) SkipRed else if (remainingSeconds <= 20) PartyGold else AccentPrimary,
+        trackColor = PartySurfaceElevated,
+        strokeCap = StrokeCap.Round,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(RoundedCornerShape(50))
+    )
 }
 
 private fun formatTimer(seconds: Int): String {

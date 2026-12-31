@@ -429,6 +429,21 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `async ioDispatcher loads game database without blocking init`() = runTest(dispatcher) {
+        val vm = GameViewModel(
+            repository = fakeRepo,
+            tickMillis = 1000L,
+            random = Random(1),
+            timeProvider = { fakeClockMillis },
+            ioDispatcher = dispatcher
+        )
+        assertEquals(false, vm.uiState.value.isDataLoaded)
+        runCurrent()
+        assertTrue(vm.uiState.value.isDataLoaded)
+        assertEquals(4, vm.uiState.value.totalWordsCount)
+    }
+
+    @Test
     fun `russian pluralization and seconds formatters work correctly`() {
         assertEquals("1 балл", formatPoints(1))
         assertEquals("2 балла", formatPoints(2))

@@ -1,5 +1,11 @@
 package com.aliasparty.game.ui.navigation
 
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +49,27 @@ fun AliasNavGraph() {
 
     NavHost(
         navController = navController,
-        startDestination = AliasRoutes.HOME
+        startDestination = AliasRoutes.HOME,
+        enterTransition = {
+            fadeIn(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)) +
+                slideInHorizontally(
+                    animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                    initialOffsetX = { it / 16 }
+                )
+        },
+        exitTransition = {
+            fadeOut(animationSpec = tween(durationMillis = 120, easing = FastOutLinearInEasing))
+        },
+        popEnterTransition = {
+            fadeIn(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)) +
+                slideInHorizontally(
+                    animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                    initialOffsetX = { -it / 16 }
+                )
+        },
+        popExitTransition = {
+            fadeOut(animationSpec = tween(durationMillis = 120, easing = FastOutLinearInEasing))
+        }
     ) {
         composable(AliasRoutes.HOME) {
             HomeScreen(

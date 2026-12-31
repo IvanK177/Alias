@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.HotPotatoPenalty
 import com.aliasparty.game.data.model.HotPotatoPhase
+import com.aliasparty.game.data.model.Team
 import com.aliasparty.game.data.model.WordOutcome
 import com.aliasparty.game.ui.components.SwipeableWordDeck
 import com.aliasparty.game.ui.components.rememberSwipeCardTrigger
@@ -346,20 +347,7 @@ private fun HotPotatoReadyContent(
 }
 
 @Composable
-private fun HotPotatoPlayingContent(
-    uiState: GameUiState,
-    onWordOutcome: (WordOutcome) -> Unit,
-    onRequestExit: () -> Unit
-) {
-    val swipeTrigger = rememberSwipeCardTrigger()
-    val activeTeam = uiState.currentTeam
-    val nextTeam = uiState.nextActiveTeam
-    val activeColor by animateColorAsState(
-        targetValue = teamColor(activeTeam?.colorIndex ?: 0),
-        animationSpec = tween(durationMillis = 250),
-        label = "activePotatoColor"
-    )
-
+private fun SecretFusePill() {
     val pulseTransition = rememberInfiniteTransition(label = "potatoFuse")
     val fuseScale by pulseTransition.animateFloat(
         initialValue = 0.97f,
@@ -370,6 +358,110 @@ private fun HotPotatoPlayingContent(
         ),
         label = "fuseScale"
     )
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = PartyCoral.copy(alpha = 0.2f),
+        modifier = Modifier.graphicsLayer {
+            scaleX = fuseScale
+            scaleY = fuseScale
+        }
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Whatshot,
+                contentDescription = null,
+                tint = PartyCoral,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "ТИКАЕТ",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp
+                ),
+                color = PartyCoral
+            )
+        }
+    }
+}
+
+@Composable
+private fun HolderTeamBanner(
+    activeTeam: Team?,
+    nextTeam: Team?
+) {
+    val activeColor by animateColorAsState(
+        targetValue = teamColor(activeTeam?.colorIndex ?: 0),
+        animationSpec = tween(durationMillis = 250),
+        label = "activePotatoColor"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = PartySurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(activeColor)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Телефон у",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextMuted
+                )
+                Text(
+                    text = activeTeam?.name ?: "Команда",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary
+                )
+            }
+            if (nextTeam != null && nextTeam.id != activeTeam?.id) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = TextMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = nextTeam.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HotPotatoPlayingContent(
+    uiState: GameUiState,
+    onWordOutcome: (WordOutcome) -> Unit,
+    onRequestExit: () -> Unit
+) {
+    val swipeTrigger = rememberSwipeCardTrigger()
 
     Scaffold(containerColor = PartyBackground) { innerPadding ->
         Column(
@@ -424,36 +516,8 @@ private fun HotPotatoPlayingContent(
                     }
                 }
 
-                // Pulsing secret fuse pill (flat)
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = PartyCoral.copy(alpha = 0.2f),
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = fuseScale
-                        scaleY = fuseScale
-                    }
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Whatshot,
-                            contentDescription = null,
-                            tint = PartyCoral,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "ТИКАЕТ",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp
-                            ),
-                            color = PartyCoral
-                        )
-                    }
-                }
+                // Isolated pulsing secret fuse pill (flat)
+                SecretFusePill()
 
                 IconButton(
                     onClick = onRequestExit,
@@ -470,59 +534,11 @@ private fun HotPotatoPlayingContent(
                 }
             }
 
-            // Holder banner (flat surface, natural wrapping)
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = PartySurface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(activeColor)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Телефон у",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = TextMuted
-                        )
-                        Text(
-                            text = activeTeam?.name ?: "Команда",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = TextPrimary
-                        )
-                    }
-                    if (nextTeam != null && nextTeam.id != activeTeam?.id) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = null,
-                                tint = TextMuted,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = nextTeam.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary
-                            )
-                        }
-                    }
-                }
-            }
+            // Holder banner (isolated color animation)
+            HolderTeamBanner(
+                activeTeam = uiState.currentTeam,
+                nextTeam = uiState.nextActiveTeam
+            )
 
             val showSwipeHints = uiState.roundNumber == 1 &&
                 uiState.hotPotatoRoundWordsGuessed == 0 &&

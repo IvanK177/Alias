@@ -32,6 +32,8 @@ import com.aliasparty.game.data.model.WordOutcome
 import com.aliasparty.game.data.model.WordTimeSpan
 import com.aliasparty.game.data.repository.AssetGameDataRepository
 import com.aliasparty.game.data.repository.GameDataRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 class GameViewModel(
@@ -47,7 +50,8 @@ class GameViewModel(
     private val random: Random = Random.Default,
     private val timeProvider: () -> Long = { System.currentTimeMillis() },
     private val soundEngine: SoundEngine = NoOpSoundEngine,
-    private val roundRecorder: RoundRecorder = NoOpRoundRecorder
+    private val roundRecorder: RoundRecorder = NoOpRoundRecorder,
+    private val ioDispatcher: CoroutineDispatcher? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(GameUiState())
@@ -81,7 +85,27 @@ class GameViewModel(
     }
 
     fun loadData() {
-        runCatching { repository.loadGameDatabase() }
+        val dispatcher = ioDispatcher
+        if (dispatcher != null) {
+            viewModelScope.launch {
+                val result = withContext(dispatcher) {
+                    runCatching { repository.loadGameDatabase() }
+                }
+                applyLoadedDatabase(result)
+            }
+        } else {
+            applyLoadedDatabase(runCatching { repository.loadGameDatabase() })
+        }
+    }
+
+    private fun ensureDatabaseLoaded() {
+        if (database == null) {
+            applyLoadedDatabase(runCatching { repository.loadGameDatabase() })
+        }
+    }
+
+    private fun applyLoadedDatabase(result: Result<GameDatabase>) {
+        result
             .onSuccess { db ->
                 database = db
                 nextTeamId = (_uiState.value.settings.teams.maxOfOrNull { it.id } ?: 0) + 1
@@ -257,6 +281,7 @@ class GameViewModel(
     }
 
     fun startNewMatch() {
+        ensureDatabaseLoaded()
         val state = _uiState.value
         if (state.settings.selectedCategories.isEmpty()) return
         cancelTimer()
@@ -493,6 +518,7 @@ class GameViewModel(
     // region Hot Potato mode
 
     fun startHotPotatoMatch() {
+        ensureDatabaseLoaded()
         val state = _uiState.value
         if (state.settings.selectedCategories.isEmpty()) return
         cancelTimer()
@@ -963,7 +989,8 @@ class GameViewModelFactory(
             return GameViewModel(
                 repository = AssetGameDataRepository(appContext),
                 soundEngine = SoundPoolManager(appContext),
-                roundRecorder = MediaRoundRecorder(appContext)
+                roundRecorder = MediaRoundRecorder(appContext),
+                ioDispatcher = Dispatchers.IO
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
