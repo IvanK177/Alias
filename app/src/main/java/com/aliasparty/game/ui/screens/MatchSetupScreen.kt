@@ -1,6 +1,5 @@
 package com.aliasparty.game.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,28 +49,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.MatchSettings
 import com.aliasparty.game.data.model.SoundPack
 import com.aliasparty.game.ui.components.DeckSelectorSection
 import com.aliasparty.game.ui.components.GoldenMomentsToggleCard
 import com.aliasparty.game.ui.components.SoundPackCard
+import com.aliasparty.game.ui.theme.AccentOnPrimary
+import com.aliasparty.game.ui.theme.AccentPrimary
+import com.aliasparty.game.ui.theme.AccentPrimaryLight
 import com.aliasparty.game.ui.theme.PartyBackground
-import com.aliasparty.game.ui.theme.PartyCoral
-import com.aliasparty.game.ui.theme.PartyGold
-import com.aliasparty.game.ui.theme.PartyMint
 import com.aliasparty.game.ui.theme.PartySurface
 import com.aliasparty.game.ui.theme.PartySurfaceElevated
-import com.aliasparty.game.ui.theme.PartySurfaceStroke
-import com.aliasparty.game.ui.theme.PartyViolet
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
-import com.aliasparty.game.ui.theme.WordCardInk
 import com.aliasparty.game.ui.theme.teamColor
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MatchSetupScreen(
     uiState: GameUiState,
@@ -99,7 +94,7 @@ fun MatchSetupScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
@@ -109,51 +104,50 @@ fun MatchSetupScreen(
                         tint = TextPrimary
                     )
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Настройки матча",
                         style = MaterialTheme.typography.headlineMedium,
                         color = TextPrimary
                     )
                     Text(
-                        text = "Режим «Классика+»",
+                        text = "Классика+",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = PartyMint
+                        color = TextMuted
                     )
                 }
             }
         },
         bottomBar = {
-            Surface(
-                color = PartyBackground.copy(alpha = 0.96f),
-                shadowElevation = 12.dp
-            ) {
+            Surface(color = PartyBackground) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp)
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
                 ) {
                     Button(
                         onClick = onStartMatch,
                         enabled = uiState.canStartMatch,
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PartyCoral,
-                            contentColor = Color.White
+                            containerColor = AccentPrimary,
+                            contentColor = AccentOnPrimary,
+                            disabledContainerColor = PartySurfaceElevated,
+                            disabledContentColor = TextMuted
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(60.dp)
+                            .height(56.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
                             contentDescription = null,
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
                             text = "Начать игру",
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
                 }
@@ -166,13 +160,12 @@ fun MatchSetupScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Teams card
             SetupSectionCard(
                 title = "Команды (${settings.teams.size}/${MatchSettings.MAX_TEAMS})",
-                icon = Icons.Rounded.Groups,
-                accent = PartyCoral
+                icon = Icons.Rounded.Groups
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     settings.teams.forEach { team ->
@@ -184,7 +177,7 @@ fun MatchSetupScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(16.dp)
+                                    .size(12.dp)
                                     .clip(CircleShape)
                                     .background(color)
                             )
@@ -193,15 +186,15 @@ fun MatchSetupScreen(
                                 onValueChange = { onUpdateTeamName(team.id, it) },
                                 singleLine = true,
                                 placeholder = { Text("Название команды", color = TextMuted) },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = color,
-                                    unfocusedBorderColor = PartySurfaceStroke,
+                                    focusedBorderColor = AccentPrimary,
+                                    unfocusedBorderColor = Color.Transparent,
                                     focusedContainerColor = PartySurfaceElevated,
                                     unfocusedContainerColor = PartySurfaceElevated,
                                     focusedTextColor = TextPrimary,
                                     unfocusedTextColor = TextPrimary,
-                                    cursorColor = color
+                                    cursorColor = AccentPrimary
                                 ),
                                 modifier = Modifier.weight(1f)
                             )
@@ -210,7 +203,7 @@ fun MatchSetupScreen(
                                     onClick = { onRemoveTeam(team.id) },
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .clip(CircleShape)
+                                        .clip(RoundedCornerShape(12.dp))
                                         .background(PartySurfaceElevated)
                                 ) {
                                     Icon(
@@ -226,30 +219,29 @@ fun MatchSetupScreen(
 
                     if (settings.teams.size < MatchSettings.MAX_TEAMS) {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = PartySurfaceElevated,
-                            border = BorderStroke(1.dp, PartyCoral.copy(alpha = 0.6f)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable(onClick = onAddTeam)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center,
-                                modifier = Modifier.padding(vertical = 12.dp)
+                                modifier = Modifier.padding(vertical = 14.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
                                     contentDescription = null,
-                                    tint = PartyCoral,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = AccentPrimaryLight,
+                                    modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.size(6.dp))
                                 Text(
                                     text = "Добавить команду",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = PartyCoral
+                                    color = AccentPrimaryLight
                                 )
                             }
                         }
@@ -266,43 +258,38 @@ fun MatchSetupScreen(
                 onClearAll = onClearCategories
             )
 
-            // Duration, target score, skip penalty
+            // Round parameters
             SetupSectionCard(title = "Параметры раунда") {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     OptionRow(
                         label = "Длительность раунда",
                         options = MatchSettings.DURATION_OPTIONS,
                         selectedValue = settings.roundDurationSeconds,
                         formatLabel = { "$it сек" },
-                        onSelect = onSelectDuration,
-                        accent = PartyViolet
+                        onSelect = onSelectDuration
                     )
                     OptionRow(
                         label = "Целевые очки для победы",
                         options = MatchSettings.TARGET_SCORE_OPTIONS,
                         selectedValue = settings.targetScore,
                         formatLabel = { "$it" },
-                        onSelect = onSelectTargetScore,
-                        accent = PartyGold,
-                        selectedTextColor = WordCardInk
+                        onSelect = onSelectTargetScore
                     )
                     OptionRow(
                         label = "Штраф за пропуск",
                         options = MatchSettings.SKIP_PENALTY_OPTIONS,
                         selectedValue = settings.skipPenalty,
-                        formatLabel = { if (it == 0) "Нет" else "-$it" },
-                        onSelect = onSelectSkipPenalty,
-                        accent = PartyCoral
+                        formatLabel = { if (it == 0) "Нет" else "−$it" },
+                        onSelect = onSelectSkipPenalty
                     )
                 }
             }
 
             // Feature toggles
-            SetupSectionCard(title = "Фишки «Классика+»") {
+            SetupSectionCard(title = "Правила «Классика+»") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     FeatureToggleRow(
                         icon = Icons.Rounded.AutoAwesome,
-                        iconTint = PartyGold,
                         title = "Модификаторы раунда",
                         subtitle = "Случайное правило перед каждым раундом",
                         checked = settings.modifiersEnabled,
@@ -310,7 +297,6 @@ fun MatchSetupScreen(
                     )
                     FeatureToggleRow(
                         icon = Icons.Rounded.Block,
-                        iconTint = PartyCoral,
                         title = "Режим Табу",
                         subtitle = "Показывает 3 запретных слова на карточке",
                         checked = settings.tabooEnabled,
@@ -318,7 +304,6 @@ fun MatchSetupScreen(
                     )
                     FeatureToggleRow(
                         icon = Icons.Rounded.Star,
-                        iconTint = PartyMint,
                         title = "Разная цена слов",
                         subtitle = "От 1 до 3 баллов за сложность слова",
                         checked = settings.variablePointsEnabled,
@@ -337,7 +322,7 @@ fun MatchSetupScreen(
                 onEnabledChange = onToggleGoldenMoments
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }
@@ -346,14 +331,14 @@ fun MatchSetupScreen(
 private fun SetupSectionCard(
     title: String,
     icon: ImageVector? = null,
-    accent: Color = PartyMint,
     content: @Composable () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PartySurface,
-        border = BorderStroke(1.dp, PartySurfaceStroke),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -367,7 +352,7 @@ private fun SetupSectionCard(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = accent,
+                        tint = AccentPrimaryLight,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -389,14 +374,12 @@ private fun OptionRow(
     options: List<Int>,
     selectedValue: Int,
     formatLabel: (Int) -> String,
-    onSelect: (Int) -> Unit,
-    accent: Color,
-    selectedTextColor: Color = Color.White
+    onSelect: (Int) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary
         )
         FlowRow(
@@ -404,54 +387,38 @@ private fun OptionRow(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             options.forEach { option ->
-                SelectablePill(
-                    text = formatLabel(option),
-                    selected = option == selectedValue,
-                    selectedColor = accent,
-                    selectedTextColor = selectedTextColor,
-                    onClick = { onSelect(option) }
-                )
+                val selected = option == selectedValue
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (selected) AccentPrimary else PartySurfaceElevated,
+                    modifier = Modifier
+                        .wrapContentHeight()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onSelect(option) }
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = AccentOnPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Text(
+                            text = formatLabel(option),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = if (selected) AccentOnPrimary else TextSecondary
+                        )
+                    }
+                }
             }
-        }
-    }
-}
-
-@Composable
-private fun SelectablePill(
-    text: String,
-    selected: Boolean,
-    selectedColor: Color,
-    selectedTextColor: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = if (selected) selectedColor else PartySurfaceElevated,
-        border = BorderStroke(1.dp, if (selected) selectedColor else PartySurfaceStroke),
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-        ) {
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = selectedTextColor,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
-                ),
-                color = if (selected) selectedTextColor else TextSecondary
-            )
         }
     }
 }
@@ -459,18 +426,18 @@ private fun SelectablePill(
 @Composable
 private fun FeatureToggleRow(
     icon: ImageVector,
-    iconTint: Color,
     title: String,
     subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = PartySurfaceElevated,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .wrapContentHeight()
+            .clip(RoundedCornerShape(16.dp))
             .clickable { onCheckedChange(!checked) }
     ) {
         Row(
@@ -482,16 +449,16 @@ private fun FeatureToggleRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(iconTint.copy(alpha = 0.16f)),
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(if (checked) AccentPrimary.copy(alpha = 0.2f) else PartySurface),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(22.dp)
+                    tint = if (checked) AccentPrimaryLight else TextMuted,
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -502,7 +469,7 @@ private fun FeatureToggleRow(
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = TextMuted
                 )
             }
@@ -510,10 +477,11 @@ private fun FeatureToggleRow(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = WordCardInk,
-                    checkedTrackColor = PartyMint,
+                    checkedThumbColor = AccentOnPrimary,
+                    checkedTrackColor = AccentPrimary,
                     uncheckedThumbColor = TextMuted,
-                    uncheckedTrackColor = PartyBackground
+                    uncheckedTrackColor = PartyBackground,
+                    uncheckedBorderColor = PartyBackground
                 )
             )
         }

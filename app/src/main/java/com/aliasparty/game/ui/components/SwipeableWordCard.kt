@@ -4,13 +4,14 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
@@ -49,7 +51,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +58,7 @@ import com.aliasparty.game.data.model.WordItem
 import com.aliasparty.game.data.model.WordOutcome
 import com.aliasparty.game.data.model.formatPoints
 import com.aliasparty.game.ui.theme.GuessedGreen
+import com.aliasparty.game.ui.theme.OnGuessedGreen
 import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.WordCardBack
 import com.aliasparty.game.ui.theme.WordCardInk
@@ -98,12 +100,11 @@ fun SwipeableWordDeck(
             .onSizeChanged { deckSize = it },
         contentAlignment = Alignment.Center
     ) {
-        // Peeking next card behind the active card
         val dragProgressState = remember { mutableStateOf(0f) }
 
         if (nextWord != null) {
-            val scale = 0.93f + 0.07f * dragProgressState.value.coerceIn(0f, 1f)
-            val translateY = with(density) { (14.dp.toPx()) * (1f - dragProgressState.value.coerceIn(0f, 1f)) }
+            val scale = 0.94f + 0.06f * dragProgressState.value.coerceIn(0f, 1f)
+            val translateY = with(density) { (12.dp.toPx()) * (1f - dragProgressState.value.coerceIn(0f, 1f)) }
             WordCardFace(
                 word = nextWord,
                 showTaboo = showTaboo,
@@ -115,12 +116,11 @@ fun SwipeableWordDeck(
                         scaleX = scale
                         scaleY = scale
                         translationY = translateY
-                        alpha = 0.68f + 0.32f * dragProgressState.value.coerceIn(0f, 1f)
+                        alpha = 0.65f + 0.35f * dragProgressState.value.coerceIn(0f, 1f)
                     }
             )
         }
 
-        // Active card keyed by word.id so every card gets a fresh Animatable state
         androidx.compose.runtime.key(currentWord.id) {
             val scope = rememberCoroutineScope()
             val offsetY = remember { Animatable(0f) }
@@ -128,7 +128,7 @@ fun SwipeableWordDeck(
             val rotation = remember { Animatable(0f) }
             val isCommitting = remember { mutableStateOf(false) }
 
-            val thresholdPx = with(density) { 115.dp.toPx() }
+            val thresholdPx = with(density) { 110.dp.toPx() }
             val flingDistance = (deckSize.height.takeIf { it > 0 } ?: 1200) * 1.45f
 
             val progress = (abs(offsetY.value) / thresholdPx).coerceIn(0f, 1f)
@@ -147,7 +147,7 @@ fun SwipeableWordDeck(
                     }
                 )
                 val targetY = if (outcome == WordOutcome.GUESSED) -flingDistance else flingDistance
-                val targetRot = if (outcome == WordOutcome.GUESSED) -8f else 8f
+                val targetRot = if (outcome == WordOutcome.GUESSED) -7f else 7f
                 scope.launch {
                     launch { offsetY.animateTo(targetY, tween(durationMillis = 220)) }
                     launch { rotation.animateTo(targetRot, tween(durationMillis = 220)) }
@@ -169,6 +169,7 @@ fun SwipeableWordDeck(
                 isDraggingDown -> SkipRed
                 else -> Color.Transparent
             }
+            val stampTextColor = if (isDraggingUp) OnGuessedGreen else Color.White
 
             Box(
                 modifier = Modifier
@@ -228,11 +229,11 @@ fun SwipeableWordDeck(
                                 if (isCommitting.value) return@detectDragGestures
                                 change.consume()
                                 scope.launch {
-                                    val newX = (offsetX.value + dragAmount.x * 0.25f)
-                                    val newY = (offsetY.value + dragAmount.y)
+                                    val newX = offsetX.value + dragAmount.x * 0.25f
+                                    val newY = offsetY.value + dragAmount.y
                                     offsetX.snapTo(newX)
                                     offsetY.snapTo(newY)
-                                    rotation.snapTo((newX / 32f).coerceIn(-10f, 10f))
+                                    rotation.snapTo((newX / 32f).coerceIn(-9f, 9f))
                                 }
                             }
                         )
@@ -246,32 +247,31 @@ fun SwipeableWordDeck(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Color tint + stamp overlay during vertical swipe
+                // Functional drag state overlay
                 if (isDraggingUp || isDraggingDown) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(32.dp))
-                            .background(overlayColor.copy(alpha = 0.22f * swipeAlpha))
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(overlayColor.copy(alpha = 0.16f * swipeAlpha))
                             .border(
-                                width = 4.dp,
+                                width = 3.dp,
                                 color = overlayColor.copy(alpha = 0.9f * swipeAlpha),
-                                shape = RoundedCornerShape(32.dp)
+                                shape = RoundedCornerShape(24.dp)
                             ),
                         contentAlignment = if (isDraggingUp) Alignment.BottomCenter else Alignment.TopCenter
                     ) {
                         Surface(
                             color = overlayColor,
-                            shape = RoundedCornerShape(50),
-                            shadowElevation = 6.dp,
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
-                                .padding(28.dp)
+                                .padding(24.dp)
                                 .alpha(swipeAlpha)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
                             ) {
                                 Icon(
                                     imageVector = if (isDraggingUp) {
@@ -280,17 +280,17 @@ fun SwipeableWordDeck(
                                         Icons.Rounded.Close
                                     },
                                     contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
+                                    tint = stampTextColor,
+                                    modifier = Modifier.size(20.dp)
                                 )
                                 Text(
                                     text = if (isDraggingUp) "УГАДАНО" else "ПРОПУСК",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        fontSize = 18.sp,
+                                        fontSize = 16.sp,
                                         fontWeight = FontWeight.Black,
-                                        letterSpacing = 1.sp
+                                        letterSpacing = 0.6.sp
                                     ),
-                                    color = Color.White
+                                    color = stampTextColor
                                 )
                             }
                         }
@@ -301,6 +301,7 @@ fun SwipeableWordDeck(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WordCardFace(
     word: WordItem,
@@ -311,107 +312,110 @@ private fun WordCardFace(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(32.dp),
+        shape = RoundedCornerShape(24.dp),
         color = cardColor,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, Color(0xFFE3DCFA))
+        shadowElevation = 6.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 22.dp, vertical = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Top badges: category + optional points value
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color(0xFFEDE8FA)
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFEFEFF4),
+                    modifier = Modifier.wrapContentHeight()
                 ) {
                     Text(
                         text = word.category,
                         style = MaterialTheme.typography.labelMedium,
                         color = WordCardMutedInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }
 
                 if (showVariablePoints) {
                     val badgeColor = pointsBadgeColor(word.points)
+                    val badgeInk = if (word.points == 2) WordCardInk else Color.White
                     Surface(
-                        shape = RoundedCornerShape(50),
-                        color = badgeColor
+                        shape = RoundedCornerShape(12.dp),
+                        color = badgeColor,
+                        modifier = Modifier.wrapContentHeight()
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Star,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = badgeInk,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = formatPoints(word.points),
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold
+                                    fontWeight = FontWeight.Bold
                                 ),
-                                color = Color.White
+                                color = badgeInk
                             )
                         }
                     }
                 }
             }
 
-            // Center main word
+            // Center main word with smart sizing for long Russian words
+            val longestToken = word.word.split(" ").maxOfOrNull { it.length } ?: word.word.length
             val wordFontSize = when {
-                word.word.length >= 15 -> 30.sp
-                word.word.length >= 11 -> 34.sp
-                else -> 40.sp
+                longestToken >= 15 || word.word.length >= 20 -> 26.sp
+                longestToken >= 12 || word.word.length >= 16 -> 30.sp
+                longestToken >= 9 -> 34.sp
+                else -> 38.sp
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp)
+                    .weight(1f)
+                    .padding(vertical = 16.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = word.word,
                     style = MaterialTheme.typography.displayLarge.copy(
                         fontSize = wordFontSize,
                         lineHeight = (wordFontSize.value + 6f).sp,
-                        fontWeight = FontWeight.Black
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp
                     ),
                     color = WordCardInk,
                     textAlign = TextAlign.Center,
-                    maxLines = 2
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
                 )
             }
 
-            // Bottom optional Taboo section
+            // Bottom optional Taboo section (flat, no borders, wraps naturally)
             if (showTaboo) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color(0xFFFFEEF1))
-                        .border(
-                            width = 1.5.dp,
-                            color = Color(0xFFFFC1CC),
-                            shape = RoundedCornerShape(22.dp)
-                        )
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .wrapContentHeight()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFFFFF1F2))
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -426,42 +430,40 @@ private fun WordCardFace(
                         Text(
                             text = "НЕЛЬЗЯ ГОВОРИТЬ",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 0.8.sp
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp
                             ),
                             color = SkipRed
                         )
                     }
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         word.taboo.forEach { forbidden ->
                             Surface(
-                                shape = RoundedCornerShape(50),
+                                shape = RoundedCornerShape(10.dp),
                                 color = Color.White,
-                                border = BorderStroke(1.dp, Color(0xFFFFB2C0)),
-                                modifier = Modifier.weight(1f, fill = false)
+                                modifier = Modifier.wrapContentHeight()
                             ) {
                                 Text(
                                     text = forbidden,
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     ),
                                     color = WordCardInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
                         }
                     }
                 }
             } else {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }

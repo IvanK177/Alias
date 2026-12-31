@@ -201,6 +201,28 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `hot potato none penalty deducts zero points on explosion`() = runTest(dispatcher) {
+        val vm = GameViewModel(fakeRepo, tickMillis = 1000L, random = Random(99), timeProvider = { fakeClockMillis })
+        vm.setHotPotatoRounds(1)
+        vm.setHotPotatoPenalty(HotPotatoPenalty.NONE)
+        vm.startHotPotatoMatch()
+        vm.startHotPotatoRound()
+
+        // Team 0 guesses -> score 1, passes phone to team 1
+        vm.markHotPotatoWord(WordOutcome.GUESSED)
+        assertEquals(1, vm.uiState.value.teams[0].score)
+        assertEquals(0, vm.uiState.value.teams[1].score)
+
+        advanceTimeBy(95_000L)
+        runCurrent()
+
+        assertEquals(HotPotatoPhase.EXPLODED, vm.uiState.value.hotPotatoPhase)
+        assertEquals(0, vm.uiState.value.teams[1].score)
+        assertEquals(vm.uiState.value.teams[1].id, vm.uiState.value.hotPotatoExplodedTeam?.id)
+        assertTrue(vm.uiState.value.isHotPotatoMatchOverOnExplosion)
+    }
+
+    @Test
     fun `hot potato elimination mode removes exploded team and rewards survivor`() = runTest(dispatcher) {
         val vm = GameViewModel(fakeRepo, tickMillis = 1000L, random = Random(5), timeProvider = { fakeClockMillis })
         vm.setHotPotatoRounds(1)
@@ -266,8 +288,9 @@ class GameViewModelTest {
         runCurrent()
 
         val ticks = recorded.filter { it.event == SoundEvent.TICK }
-        assertEquals(5, ticks.size)
+        assertEquals(4, ticks.size)
         assertTrue(ticks.last().rate > ticks.first().rate)
+        assertEquals(1, recorded.count { it.event == SoundEvent.COUNTDOWN_3S })
         assertEquals(1, recorded.count { it.event == SoundEvent.ROUND_END })
     }
 
@@ -307,6 +330,7 @@ class GameViewModelTest {
         assertTrue("Expected tension pulses during Hot Potato round", pulses.size >= 10)
         assertTrue("First pulse should be slower (< 1.0f)", pulses.first().rate < 1.0f)
         assertTrue("Final pulse should escalate (>= 1.5f)", pulses.last().rate >= 1.5f)
+        assertEquals(1, recorded.count { it.event == SoundEvent.COUNTDOWN_3S })
         assertEquals(1, recorded.count { it.event == SoundEvent.EXPLOSION })
     }
 

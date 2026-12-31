@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mic
@@ -33,17 +33,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.aliasparty.game.ui.theme.AccentOnPrimary
+import com.aliasparty.game.ui.theme.AccentPrimary
+import com.aliasparty.game.ui.theme.AccentPrimaryLight
 import com.aliasparty.game.ui.theme.PartyBackground
-import com.aliasparty.game.ui.theme.PartyCoral
-import com.aliasparty.game.ui.theme.PartyGold
 import com.aliasparty.game.ui.theme.PartySurface
-import com.aliasparty.game.ui.theme.PartySurfaceStroke
+import com.aliasparty.game.ui.theme.PartySurfaceElevated
 import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
-import com.aliasparty.game.ui.theme.WordCardInk
 
 @Composable
 fun GoldenMomentsToggleCard(
@@ -85,17 +84,17 @@ fun GoldenMomentsToggleCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PartySurface,
-        border = BorderStroke(1.dp, if (enabled) PartyGold.copy(alpha = 0.6f) else PartySurfaceStroke),
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .wrapContentHeight()
+            .clip(RoundedCornerShape(20.dp))
             .clickable { handleToggle(!enabled) }
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -104,16 +103,16 @@ fun GoldenMomentsToggleCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (enabled) PartyGold.copy(alpha = 0.2f) else PartyCoral.copy(alpha = 0.14f)),
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (enabled) AccentPrimary.copy(alpha = 0.2f) else PartySurfaceElevated),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Mic,
                         contentDescription = null,
-                        tint = if (enabled) PartyGold else PartyCoral,
-                        modifier = Modifier.size(24.dp)
+                        tint = if (enabled) AccentPrimaryLight else TextMuted,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -123,8 +122,8 @@ fun GoldenMomentsToggleCard(
                         color = TextPrimary
                     )
                     Text(
-                        text = "Ловит смех, самые долгие слова и финал в кэше телефона",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        text = "Ловит смех, самые долгие слова и финал раунда",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted
                     )
                 }
@@ -132,10 +131,11 @@ fun GoldenMomentsToggleCard(
                     checked = enabled,
                     onCheckedChange = ::handleToggle,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = WordCardInk,
-                        checkedTrackColor = PartyGold,
+                        checkedThumbColor = AccentOnPrimary,
+                        checkedTrackColor = AccentPrimary,
                         uncheckedThumbColor = TextMuted,
-                        uncheckedTrackColor = PartyBackground
+                        uncheckedTrackColor = PartyBackground,
+                        uncheckedBorderColor = PartyBackground
                     )
                 )
             }
@@ -143,7 +143,7 @@ fun GoldenMomentsToggleCard(
             if (permissionDenied) {
                 Text(
                     text = "Нужен доступ к микрофону, чтобы записывать лучшие моменты раунда.",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = SkipRed
                 )
             }

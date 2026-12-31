@@ -2,7 +2,6 @@ package com.aliasparty.game.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -49,19 +49,18 @@ import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.WordOutcome
 import com.aliasparty.game.data.model.formatPoints
 import com.aliasparty.game.data.model.formatPointsDelta
+import com.aliasparty.game.ui.theme.AccentOnPrimary
+import com.aliasparty.game.ui.theme.AccentPrimary
+import com.aliasparty.game.ui.theme.AccentPrimaryLight
 import com.aliasparty.game.ui.theme.GuessedGreen
 import com.aliasparty.game.ui.theme.PartyBackground
-import com.aliasparty.game.ui.theme.PartyCoral
 import com.aliasparty.game.ui.theme.PartyGold
-import com.aliasparty.game.ui.theme.PartyMint
 import com.aliasparty.game.ui.theme.PartySurface
 import com.aliasparty.game.ui.theme.PartySurfaceElevated
-import com.aliasparty.game.ui.theme.PartySurfaceStroke
 import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
-import com.aliasparty.game.ui.theme.WordCardInk
 import com.aliasparty.game.ui.theme.teamColor
 
 @Composable
@@ -71,7 +70,6 @@ fun RoundReviewScreen(
     onOpenGoldenMoments: () -> Unit,
     onConfirmResults: () -> Unit
 ) {
-    // Prevent accidental back into finished game timer
     BackHandler { /* require confirming round results */ }
 
     val activeTeam = uiState.currentTeam
@@ -89,29 +87,26 @@ fun RoundReviewScreen(
     Scaffold(
         containerColor = PartyBackground,
         bottomBar = {
-            Surface(color = PartyBackground.copy(alpha = 0.96f), shadowElevation = 12.dp) {
+            Surface(color = PartyBackground) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp)
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
                 ) {
                     Button(
                         onClick = onConfirmResults,
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (willWin) PartyGold else PartyMint,
-                            contentColor = WordCardInk
+                            containerColor = AccentPrimary,
+                            contentColor = AccentOnPrimary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(60.dp)
+                            .height(56.dp)
                     ) {
                         Text(
-                            text = if (willWin) "Показать победителя!" else "Следующий раунд",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Black,
-                                fontSize = 18.sp
-                            )
+                            text = if (willWin) "Показать победителя" else "Следующий раунд",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Icon(
@@ -121,7 +116,7 @@ fun RoundReviewScreen(
                                 Icons.AutoMirrored.Rounded.ArrowForward
                             },
                             contentDescription = null,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -144,8 +139,11 @@ fun RoundReviewScreen(
                 ) {
                     Text(
                         text = "ПРОВЕРКА РАУНДА ${uiState.roundNumber}",
-                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
-                        color = PartyMint
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            letterSpacing = 1.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = TextMuted
                     )
                     Text(
                         text = activeTeam?.name ?: "Команда",
@@ -156,22 +154,23 @@ fun RoundReviewScreen(
                 }
             }
 
-            // Round delta summary card
+            // Round delta summary card (flat, no border)
             item {
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = PartySurface,
-                    border = BorderStroke(1.5.dp, deltaColor.copy(alpha = 0.65f)),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Text(
                             text = formatPointsDelta(uiState.roundDelta),
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 42.sp),
+                            style = MaterialTheme.typography.displayLarge,
                             color = deltaColor
                         )
                         Row(
@@ -186,7 +185,7 @@ fun RoundReviewScreen(
                             MiniStat(
                                 label = "Пропуски",
                                 value = if (uiState.settings.skipPenalty > 0) {
-                                    "${uiState.skippedCount} (-${uiState.roundPenaltyPoints})"
+                                    "${uiState.skippedCount} (−${uiState.roundPenaltyPoints})"
                                 } else {
                                     "${uiState.skippedCount}"
                                 },
@@ -205,9 +204,10 @@ fun RoundReviewScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Нажми на слово, чтобы поменять статус",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                                    color = TextMuted
+                                    text = "Нажмите на слово, чтобы поменять статус",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextMuted,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -219,24 +219,25 @@ fun RoundReviewScreen(
                 item {
                     Button(
                         onClick = onOpenGoldenMoments,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PartyGold,
-                            contentColor = WordCardInk
+                            containerColor = PartySurfaceElevated,
+                            contentColor = TextPrimary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(56.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Mic,
                             contentDescription = null,
+                            tint = AccentPrimaryLight,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
                             text = "Золотые моменты раунда (${uiState.lastRoundMoments.size})",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
                 }
@@ -246,12 +247,12 @@ fun RoundReviewScreen(
             if (uiState.roundPlayedWords.isEmpty()) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = PartySurfaceElevated,
+                        shape = RoundedCornerShape(16.dp),
+                        color = PartySurface,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "В этом раунде ни одно слово не было засчитано. В следующий раз точно получится!",
+                            text = "В этом раунде ни одно слово не было засчитано.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = TextSecondary,
                             textAlign = TextAlign.Center,
@@ -270,24 +271,24 @@ fun RoundReviewScreen(
                     val scoreLabel = if (isGuessed) {
                         "+$pointValue"
                     } else if (uiState.settings.skipPenalty > 0) {
-                        "-${uiState.settings.skipPenalty}"
+                        "−${uiState.settings.skipPenalty}"
                     } else {
                         "0"
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = PartySurface,
-                        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
+                            .wrapContentHeight()
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { onToggleWord(index) }
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -295,7 +296,7 @@ fun RoundReviewScreen(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(statusColor.copy(alpha = 0.18f)),
+                                    .background(statusColor.copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -306,16 +307,14 @@ fun RoundReviewScreen(
                                     },
                                     contentDescription = null,
                                     tint = statusColor,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
 
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = played.word.word,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold
-                                    ),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = TextPrimary
                                 )
                                 Text(
@@ -324,20 +323,18 @@ fun RoundReviewScreen(
                                     } else {
                                         played.word.category
                                     },
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = TextMuted
                                 )
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(50),
-                                color = statusColor.copy(alpha = 0.18f)
+                                shape = RoundedCornerShape(10.dp),
+                                color = statusColor.copy(alpha = 0.16f)
                             ) {
                                 Text(
-                                    text = "${if (isGuessed) "Угадано" else "Пропуск"} ($scoreLabel)",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold
-                                    ),
+                                    text = scoreLabel,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                     color = statusColor,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
@@ -347,21 +344,20 @@ fun RoundReviewScreen(
                 }
             }
 
-            // Projected team standings
+            // Projected team standings (flat, no border)
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = PartySurface,
-                    border = BorderStroke(1.dp, PartySurfaceStroke),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         Text(
-                            text = "Итоговый счёт (цель: ${uiState.settings.targetScore})",
+                            text = "Счёт (цель: ${uiState.settings.targetScore})",
                             style = MaterialTheme.typography.titleLarge,
                             color = TextPrimary
                         )
@@ -384,40 +380,37 @@ fun RoundReviewScreen(
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.weight(1f)
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(12.dp)
+                                                .size(10.dp)
                                                 .clip(CircleShape)
                                                 .background(color)
                                         )
                                         Text(
                                             text = team.name,
                                             style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium
+                                                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium
                                             ),
                                             color = if (isActive) TextPrimary else TextSecondary
                                         )
                                     }
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         if (isActive) {
                                             Text(
                                                 text = formatPointsDelta(uiState.roundDelta).substringBefore(" "),
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    fontWeight = FontWeight.Black
-                                                ),
+                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                                 color = deltaColor
                                             )
                                         }
                                         Text(
                                             text = "$displayedScore",
-                                            style = MaterialTheme.typography.titleLarge.copy(
-                                                fontWeight = FontWeight.Black
-                                            ),
+                                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                             color = color
                                         )
                                     }
@@ -429,14 +422,14 @@ fun RoundReviewScreen(
                                     strokeCap = StrokeCap.Round,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(8.dp)
+                                        .height(6.dp)
                                         .clip(RoundedCornerShape(50))
                                 )
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
@@ -447,12 +440,12 @@ private fun MiniStat(label: String, value: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             color = color
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+            style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary
         )
     }

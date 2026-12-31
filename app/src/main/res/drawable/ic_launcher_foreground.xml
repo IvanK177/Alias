@@ -3,20 +3,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Back tilted card -->
+    <!-- Minimalist speech bubble strictly inside 66dp adaptive safe zone [28..80] -->
     <path
-        android:fillColor="#00E5C3"
-        android:pathData="M36,28 L66,22 C70,21 74,24 75,28 L82,66 C83,70 80,74 76,75 L46,81 C42,82 38,79 37,75 L30,37 C29,33 32,29 36,28 Z" />
-    <!-- Front crisp card -->
+        android:fillColor="#6366F1"
+        android:pathData="M38,29 L70,29 C75.5,29 80,33.5 80,39 L80,61 C80,66.5 75.5,71 70,71 L47,71 L37,79 C35.8,79.9 34,79 34,77.4 L34,70.2 C30.4,68.6 28,65.1 28,61 L28,39 C28,33.5 32.5,29 38,29 Z" />
+    <!-- Crisp white lightning bolt cutout centered inside the bubble -->
     <path
-        android:fillColor="#FFFDF9"
-        android:pathData="M30,26 L62,26 C66.4,26 70,29.6 70,34 L70,74 C70,78.4 66.4,82 62,82 L30,82 C25.6,82 22,78.4 22,74 L22,34 C22,29.6 25.6,26 30,26 Z" />
-    <!-- Stylized "A" mark -->
-    <path
-        android:fillColor="#FF3D71"
-        android:pathData="M43.2,39 L48.8,39 L58.5,67 L52.2,67 L50.4,61.2 L41.6,61.2 L39.8,67 L33.5,67 Z M46,46.8 L43.1,56.2 L48.9,56.2 Z" />
-    <!-- Spark / Plus badge -->
-    <path
-        android:fillColor="#FFC700"
-        android:pathData="M71,32 L76,32 L76,27 L80,27 L80,32 L85,32 L85,36 L80,36 L80,41 L76,41 L76,36 L71,36 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M56.8,37 L45.5,52 L53.2,52 L50.6,63.5 L62.5,48.2 L54.8,48.2 Z" />
 </vector>

@@ -1,6 +1,5 @@
 package com.aliasparty.game.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,11 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.FlightTakeoff
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Movie
@@ -36,26 +36,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aliasparty.game.data.model.DeckInfo
 import com.aliasparty.game.data.model.GameCategories
 import com.aliasparty.game.data.model.formatWordsCount
+import com.aliasparty.game.ui.theme.AccentOnPrimary
+import com.aliasparty.game.ui.theme.AccentPrimary
+import com.aliasparty.game.ui.theme.AccentPrimaryLight
 import com.aliasparty.game.ui.theme.PartyCoral
 import com.aliasparty.game.ui.theme.PartyGold
-import com.aliasparty.game.ui.theme.PartyMint
-import com.aliasparty.game.ui.theme.PartyOrange
 import com.aliasparty.game.ui.theme.PartySky
 import com.aliasparty.game.ui.theme.PartySurface
 import com.aliasparty.game.ui.theme.PartySurfaceElevated
-import com.aliasparty.game.ui.theme.PartySurfaceStroke
 import com.aliasparty.game.ui.theme.PartyViolet
 import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
-import com.aliasparty.game.ui.theme.WordCardInk
 
 @Composable
 fun DeckSelectorSection(
@@ -71,10 +69,11 @@ fun DeckSelectorSection(
     val noneSelected = selectedCategories.isEmpty()
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PartySurface,
-        border = BorderStroke(1.dp, if (noneSelected) SkipRed.copy(alpha = 0.7f) else PartySurfaceStroke),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -88,12 +87,13 @@ fun DeckSelectorSection(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Style,
                         contentDescription = null,
-                        tint = PartyMint,
+                        tint = AccentPrimaryLight,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
@@ -103,15 +103,13 @@ fun DeckSelectorSection(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                     if (!allSelected) {
                         TextButton(onClick = onSelectAll) {
                             Text(
-                                text = "Выбрать все",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold
-                                ),
-                                color = PartyMint
+                                text = "Все",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = AccentPrimaryLight
                             )
                         }
                     }
@@ -119,9 +117,7 @@ fun DeckSelectorSection(
                         TextButton(onClick = onClearAll) {
                             Text(
                                 text = "Сбросить",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
+                                style = MaterialTheme.typography.labelLarge,
                                 color = TextSecondary
                             )
                         }
@@ -129,7 +125,7 @@ fun DeckSelectorSection(
                 }
             }
 
-            // 2-column grid of selectable deck cards
+            // Compact 2-column grid (no borders, no subtitles; soft indigo tint when selected)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 GameCategories.DECKS.chunked(2).forEach { rowDecks ->
                     Row(
@@ -162,20 +158,18 @@ fun DeckSelectorSection(
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = if (noneSelected) {
-                    SkipRed.copy(alpha = 0.16f)
+                    SkipRed.copy(alpha = 0.14f)
                 } else {
-                    PartyMint.copy(alpha = 0.12f)
+                    PartySurfaceElevated
                 },
-                border = BorderStroke(
-                    1.dp,
-                    if (noneSelected) SkipRed.copy(alpha = 0.5f) else PartyMint.copy(alpha = 0.35f)
-                ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -183,21 +177,16 @@ fun DeckSelectorSection(
                         text = if (noneSelected) {
                             "Выберите хотя бы одну колоду"
                         } else {
-                            "Выбрано колод: ${selectedCategories.size} из ${GameCategories.ALL.size}"
+                            "Колод: ${selectedCategories.size} из ${GameCategories.ALL.size}"
                         },
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        ),
-                        color = if (noneSelected) SkipRed else TextSecondary
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = if (noneSelected) SkipRed else TextSecondary,
+                        modifier = Modifier.weight(1f)
                     )
                     Text(
                         text = "Выбрано слов: $selectedWordsTotal",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 13.sp
-                        ),
-                        color = if (noneSelected) SkipRed else PartyMint
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = if (noneSelected) SkipRed else AccentPrimaryLight
                     )
                 }
             }
@@ -213,23 +202,21 @@ private fun DeckCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val (accent, icon) = deckVisual(deck.id)
+    val iconColor = deckIconColor(deck.id)
+    val icon = deckIcon(deck.id)
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = if (selected) accent.copy(alpha = 0.18f) else PartySurfaceElevated,
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) accent else PartySurfaceStroke
-        ),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) AccentPrimary.copy(alpha = 0.20f) else PartySurfaceElevated,
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .wrapContentHeight()
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(12.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -240,31 +227,31 @@ private fun DeckCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(32.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) accent.copy(alpha = 0.25f) else PartySurface),
+                            .background(if (selected) iconColor.copy(alpha = 0.22f) else PartySurface),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (selected) accent else TextMuted,
-                            modifier = Modifier.size(19.dp)
+                            tint = if (selected) iconColor else TextMuted,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(22.dp)
-                            .clip(CircleShape)
-                            .background(if (selected) accent else PartySurface),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (selected) {
+                    if (selected) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(AccentPrimary),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,
                                 contentDescription = "Выбрано",
-                                tint = WordCardInk,
+                                tint = AccentOnPrimary,
                                 modifier = Modifier.size(14.dp)
                             )
                         }
@@ -274,52 +261,40 @@ private fun DeckCard(
                 Text(
                     text = deck.title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         lineHeight = 18.sp
                     ),
-                    color = if (selected) TextPrimary else TextSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Text(
-                    text = deck.description,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp
-                    ),
-                    color = TextMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    color = if (selected) TextPrimary else TextSecondary
                 )
             }
 
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = if (selected) accent.copy(alpha = 0.24f) else PartySurface,
-                modifier = Modifier.padding(top = 8.dp)
-            ) {
-                Text(
-                    text = formatWordsCount(wordCount),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = if (selected) accent else TextSecondary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-            }
+            Text(
+                text = formatWordsCount(wordCount),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                color = if (selected) AccentPrimaryLight else TextMuted,
+                modifier = Modifier.padding(top = 6.dp)
+            )
         }
     }
 }
 
-private fun deckVisual(deckId: String): Pair<Color, ImageVector> = when (deckId) {
-    GameCategories.LIFE -> PartyMint to Icons.Rounded.Home
-    GameCategories.CINEMA_MUSIC -> PartyCoral to Icons.Rounded.Movie
-    GameCategories.INTERNET_GAMES -> PartySky to Icons.Rounded.SportsEsports
-    GameCategories.GENERATION_GAP -> PartyGold to Icons.Rounded.CompareArrows
-    GameCategories.HARDCORE -> PartyViolet to Icons.Rounded.Psychology
-    GameCategories.TRAVEL_FUN -> PartyOrange to Icons.Rounded.FlightTakeoff
-    else -> PartyMint to Icons.Rounded.Style
+private fun deckIconColor(deckId: String): Color = when (deckId) {
+    GameCategories.LIFE -> AccentPrimaryLight
+    GameCategories.CINEMA_MUSIC -> PartyCoral
+    GameCategories.INTERNET_GAMES -> PartySky
+    GameCategories.GENERATION_GAP -> PartyGold
+    GameCategories.HARDCORE -> PartyViolet
+    GameCategories.TRAVEL_FUN -> Color(0xFFFB923C)
+    else -> AccentPrimaryLight
+}
+
+private fun deckIcon(deckId: String): ImageVector = when (deckId) {
+    GameCategories.LIFE -> Icons.Rounded.Home
+    GameCategories.CINEMA_MUSIC -> Icons.Rounded.Movie
+    GameCategories.INTERNET_GAMES -> Icons.Rounded.SportsEsports
+    GameCategories.GENERATION_GAP -> Icons.AutoMirrored.Rounded.CompareArrows
+    GameCategories.HARDCORE -> Icons.Rounded.Psychology
+    GameCategories.TRAVEL_FUN -> Icons.Rounded.FlightTakeoff
+    else -> Icons.Rounded.Style
 }

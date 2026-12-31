@@ -1,7 +1,6 @@
 package com.aliasparty.game.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -50,13 +50,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aliasparty.game.audio.ClipAudioPlayer
 import com.aliasparty.game.audio.shareAudioClip
@@ -65,18 +63,18 @@ import com.aliasparty.game.data.model.GoldenMoment
 import com.aliasparty.game.data.model.GoldenMomentType
 import com.aliasparty.game.data.model.formatSecondsDecimal
 import com.aliasparty.game.data.model.formatTimestampMmSs
+import com.aliasparty.game.ui.theme.AccentOnPrimary
+import com.aliasparty.game.ui.theme.AccentPrimary
+import com.aliasparty.game.ui.theme.AccentPrimaryLight
 import com.aliasparty.game.ui.theme.PartyBackground
 import com.aliasparty.game.ui.theme.PartyCoral
 import com.aliasparty.game.ui.theme.PartyGold
-import com.aliasparty.game.ui.theme.PartyMint
-import com.aliasparty.game.ui.theme.PartyOrange
 import com.aliasparty.game.ui.theme.PartySurface
 import com.aliasparty.game.ui.theme.PartySurfaceElevated
 import com.aliasparty.game.ui.theme.PartySurfaceStroke
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
-import com.aliasparty.game.ui.theme.WordCardInk
 import kotlinx.coroutines.launch
 
 @Composable
@@ -107,7 +105,7 @@ fun GoldenMomentsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = {
@@ -120,16 +118,16 @@ fun GoldenMomentsScreen(
                         tint = TextPrimary
                     )
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.headlineMedium,
-                        color = PartyGold
+                        color = TextPrimary
                     )
                     Text(
-                        text = "Обрежь фрагмент и поделись с друзьями",
+                        text = "Подрежьте фрагмент и отправьте друзьям",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
+                        color = TextMuted
                     )
                 }
             }
@@ -150,8 +148,8 @@ fun GoldenMomentsScreen(
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
-                        tint = PartyGold,
-                        modifier = Modifier.size(48.dp)
+                        tint = TextMuted,
+                        modifier = Modifier.size(44.dp)
                     )
                     Text(
                         text = "Пока нет записанных моментов",
@@ -173,9 +171,9 @@ fun GoldenMomentsScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
                     .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item { Spacer(modifier = Modifier.height(4.dp)) }
+                item { Spacer(modifier = Modifier.height(2.dp)) }
 
                 items(items = moments, key = { it.id }) { moment ->
                     GoldenMomentCard(
@@ -246,8 +244,8 @@ private fun GoldenMomentCard(
 ) {
     val (accent, icon) = when (moment.type) {
         GoldenMomentType.LAUGH_PEAK -> PartyGold to Icons.Rounded.AutoAwesome
-        GoldenMomentType.LONGEST_WORD -> PartyMint to Icons.Rounded.Timer
-        GoldenMomentType.FINAL_PANIC -> PartyOrange to Icons.Rounded.Whatshot
+        GoldenMomentType.LONGEST_WORD -> AccentPrimaryLight to Icons.Rounded.Timer
+        GoldenMomentType.FINAL_PANIC -> PartyCoral to Icons.Rounded.Whatshot
     }
 
     val maxDuration = moment.recordingDurationMillis.coerceAtLeast(1_000L)
@@ -263,41 +261,38 @@ private fun GoldenMomentCard(
     val progress by animateFloatAsState(targetValue = rawProgress, label = "clipProgress")
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PartySurface,
-        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.55f)),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(accent.copy(alpha = 0.18f)),
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(accent.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = moment.type.label.uppercase(),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            letterSpacing = 0.9.sp,
-                            fontWeight = FontWeight.Black
-                        ),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = accent
                     )
                     Text(
@@ -307,15 +302,15 @@ private fun GoldenMomentCard(
                     )
                     Text(
                         text = moment.subtitle,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted
                     )
                 }
             }
 
-            // Mini-player row
+            // Flat mini-player
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = PartySurfaceElevated,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -329,15 +324,15 @@ private fun GoldenMomentCard(
                     IconButton(
                         onClick = onTogglePlay,
                         modifier = Modifier
-                            .size(46.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .background(accent)
+                            .background(AccentPrimary)
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (isPlaying) "Пауза" else "Воспроизвести",
-                            tint = WordCardInk,
-                            modifier = Modifier.size(26.dp)
+                            tint = AccentOnPrimary,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
 
@@ -347,7 +342,7 @@ private fun GoldenMomentCard(
                     ) {
                         LinearProgressIndicator(
                             progress = { progress },
-                            color = accent,
+                            color = AccentPrimary,
                             trackColor = PartySurfaceStroke,
                             strokeCap = StrokeCap.Round,
                             modifier = Modifier
@@ -367,7 +362,7 @@ private fun GoldenMomentCard(
                             Text(
                                 text = formatSecondsDecimal(clipDurationMs),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = accent
+                                color = AccentPrimaryLight
                             )
                         }
                     }
@@ -388,7 +383,7 @@ private fun GoldenMomentCard(
                     )
                     Text(
                         text = "Обрезать фрагмент (запись ${formatTimestampMmSs(maxDuration)})",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted
                     )
                 }
@@ -403,36 +398,38 @@ private fun GoldenMomentCard(
                     },
                     valueRange = 0f..maxDuration.toFloat(),
                     colors = SliderDefaults.colors(
-                        thumbColor = accent,
-                        activeTrackColor = accent,
+                        thumbColor = AccentPrimary,
+                        activeTrackColor = AccentPrimary,
                         inactiveTrackColor = PartySurfaceStroke
                     )
                 )
             }
 
-            // Share / save trimmed clip button
+            // Share / Save button (56.dp height, 16.dp radius)
             Button(
                 onClick = onShareClip,
                 enabled = !isExporting,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PartyCoral,
-                    contentColor = Color.White
+                    containerColor = AccentPrimary,
+                    contentColor = AccentOnPrimary,
+                    disabledContainerColor = PartySurfaceElevated,
+                    disabledContentColor = TextMuted
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(56.dp)
             ) {
                 if (isExporting) {
                     CircularProgressIndicator(
-                        color = Color.White,
+                        color = AccentOnPrimary,
                         strokeWidth = 2.5.dp,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.size(10.dp))
                     Text(
                         text = "Нарезаем клип...",
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 } else {
                     Icon(
@@ -443,7 +440,7 @@ private fun GoldenMomentCard(
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
                         text = "Поделиться / Сохранить клип",
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
             }

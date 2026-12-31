@@ -1,6 +1,5 @@
 package com.aliasparty.game.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -23,22 +23,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aliasparty.game.data.model.SoundPack
-import com.aliasparty.game.ui.theme.PartyGold
-import com.aliasparty.game.ui.theme.PartyMint
+import com.aliasparty.game.ui.theme.AccentOnPrimary
+import com.aliasparty.game.ui.theme.AccentPrimary
+import com.aliasparty.game.ui.theme.AccentPrimaryLight
 import com.aliasparty.game.ui.theme.PartySurface
 import com.aliasparty.game.ui.theme.PartySurfaceElevated
-import com.aliasparty.game.ui.theme.PartySurfaceStroke
-import com.aliasparty.game.ui.theme.PartyViolet
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
-import com.aliasparty.game.ui.theme.WordCardInk
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -48,10 +44,11 @@ fun SoundPackCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PartySurface,
-        border = BorderStroke(1.dp, PartySurfaceStroke),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -64,7 +61,7 @@ fun SoundPackCard(
                 Icon(
                     imageVector = soundPackIcon(selectedPack),
                     contentDescription = null,
-                    tint = soundPackAccent(selectedPack),
+                    tint = if (selectedPack == SoundPack.MUTE) TextMuted else AccentPrimaryLight,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
@@ -80,14 +77,12 @@ fun SoundPackCard(
             ) {
                 SoundPack.entries.forEach { pack ->
                     val selected = pack == selectedPack
-                    val accent = soundPackAccent(pack)
-                    val contentColor = if (pack == SoundPack.MUTE) Color.White else WordCardInk
                     Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (selected) accent else PartySurfaceElevated,
-                        border = BorderStroke(1.dp, if (selected) accent else PartySurfaceStroke),
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (selected) AccentPrimary else PartySurfaceElevated,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .wrapContentHeight()
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelectPack(pack) }
                     ) {
                         Row(
@@ -98,15 +93,15 @@ fun SoundPackCard(
                             Icon(
                                 imageVector = soundPackIcon(pack),
                                 contentDescription = null,
-                                tint = if (selected) contentColor else TextSecondary,
+                                tint = if (selected) AccentOnPrimary else TextSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = pack.label,
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 ),
-                                color = if (selected) contentColor else TextSecondary
+                                color = if (selected) AccentOnPrimary else TextSecondary
                             )
                         }
                     }
@@ -115,7 +110,7 @@ fun SoundPackCard(
 
             Text(
                 text = selectedPack.subtitle,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                style = MaterialTheme.typography.bodyMedium,
                 color = TextMuted
             )
         }
@@ -128,13 +123,13 @@ fun SoundPackBadge(
     onSelectPack: (SoundPack) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accent = soundPackAccent(selectedPack)
+    val isMuted = selectedPack == SoundPack.MUTE
     Surface(
-        shape = RoundedCornerShape(50),
-        color = PartySurface.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
+        shape = RoundedCornerShape(14.dp),
+        color = PartySurface,
         modifier = modifier
-            .clip(RoundedCornerShape(50))
+            .wrapContentHeight()
+            .clip(RoundedCornerShape(14.dp))
             .clickable {
                 val entries = SoundPack.entries
                 val next = entries[(entries.indexOf(selectedPack) + 1) % entries.size]
@@ -149,15 +144,13 @@ fun SoundPackBadge(
             Icon(
                 imageVector = soundPackIcon(selectedPack),
                 contentDescription = "Сменить звуковой пакет",
-                tint = accent,
+                tint = if (isMuted) TextMuted else AccentPrimaryLight,
                 modifier = Modifier.size(16.dp)
             )
             Text(
                 text = selectedPack.label,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = TextPrimary
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = if (isMuted) TextSecondary else TextPrimary
             )
         }
     }
@@ -167,10 +160,4 @@ private fun soundPackIcon(pack: SoundPack): ImageVector = when (pack) {
     SoundPack.CLASSIC -> Icons.AutoMirrored.Rounded.VolumeUp
     SoundPack.MEMES -> Icons.Rounded.MusicNote
     SoundPack.MUTE -> Icons.AutoMirrored.Rounded.VolumeOff
-}
-
-private fun soundPackAccent(pack: SoundPack): Color = when (pack) {
-    SoundPack.CLASSIC -> PartyMint
-    SoundPack.MEMES -> PartyGold
-    SoundPack.MUTE -> PartyViolet
 }

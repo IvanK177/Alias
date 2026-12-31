@@ -17,6 +17,7 @@ import com.aliasparty.game.data.model.SoundPack
  * | CORRECT       | classic_correct       | meme_correct        |
  * | SKIP          | classic_skip          | meme_skip           |
  * | TICK          | classic_tick          | meme_tick           |
+ * | COUNTDOWN_3S  | classic_countdown_3s  | meme_countdown_3s   |
  * | TENSION_PULSE | classic_tension       | meme_tension        |
  * | ROUND_END     | classic_round_end     | meme_round_end      |
  * | EXPLOSION     | classic_explosion     | meme_explosion      |
@@ -56,12 +57,14 @@ class SoundPoolManager(
             (SoundPack.CLASSIC to SoundEvent.CORRECT) to R.raw.classic_correct,
             (SoundPack.CLASSIC to SoundEvent.SKIP) to R.raw.classic_skip,
             (SoundPack.CLASSIC to SoundEvent.TICK) to R.raw.classic_tick,
+            (SoundPack.CLASSIC to SoundEvent.COUNTDOWN_3S) to R.raw.classic_countdown_3s,
             (SoundPack.CLASSIC to SoundEvent.TENSION_PULSE) to R.raw.classic_tension,
             (SoundPack.CLASSIC to SoundEvent.ROUND_END) to R.raw.classic_round_end,
             (SoundPack.CLASSIC to SoundEvent.EXPLOSION) to R.raw.classic_explosion,
             (SoundPack.MEMES to SoundEvent.CORRECT) to R.raw.meme_correct,
             (SoundPack.MEMES to SoundEvent.SKIP) to R.raw.meme_skip,
             (SoundPack.MEMES to SoundEvent.TICK) to R.raw.meme_tick,
+            (SoundPack.MEMES to SoundEvent.COUNTDOWN_3S) to R.raw.meme_countdown_3s,
             (SoundPack.MEMES to SoundEvent.TENSION_PULSE) to R.raw.meme_tension,
             (SoundPack.MEMES to SoundEvent.ROUND_END) to R.raw.meme_round_end,
             (SoundPack.MEMES to SoundEvent.EXPLOSION) to R.raw.meme_explosion

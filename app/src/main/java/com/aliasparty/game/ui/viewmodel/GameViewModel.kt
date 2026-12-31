@@ -342,9 +342,12 @@ class GameViewModel(
                     }
                     break
                 } else {
-                    if (nextSeconds in 1..5) {
-                        val tickRate = 1.0f + (5 - nextSeconds) * 0.08f
-                        soundEngine.play(SoundEvent.TICK, rate = tickRate)
+                    when (nextSeconds) {
+                        3 -> soundEngine.play(SoundEvent.COUNTDOWN_3S)
+                        5, 4, 2, 1 -> {
+                            val tickRate = 1.0f + (5 - nextSeconds) * 0.08f
+                            soundEngine.play(SoundEvent.TICK, rate = tickRate)
+                        }
                     }
                     _uiState.update { it.copy(remainingSeconds = nextSeconds) }
                 }
@@ -562,6 +565,7 @@ class GameViewModel(
         timerJob = viewModelScope.launch {
             val totalMillis = hiddenSeconds * tickMillis
             var elapsedMillis = 0L
+            var countdown3sPlayed = false
             while (elapsedMillis < totalMillis && _uiState.value.isRoundActive) {
                 val progress = elapsedMillis.toFloat() / totalMillis.coerceAtLeast(1L).toFloat()
                 val (intervalFactor, rate, volume) = when {
@@ -576,7 +580,13 @@ class GameViewModel(
                 elapsedMillis += stepMillis
                 if (!_uiState.value.isRoundActive) return@launch
                 if (elapsedMillis < totalMillis) {
-                    soundEngine.play(SoundEvent.TENSION_PULSE, rate = rate, volume = volume)
+                    val remainingMillis = totalMillis - elapsedMillis
+                    if (!countdown3sPlayed && remainingMillis <= 3L * tickMillis) {
+                        countdown3sPlayed = true
+                        soundEngine.play(SoundEvent.COUNTDOWN_3S)
+                    } else {
+                        soundEngine.play(SoundEvent.TENSION_PULSE, rate = rate, volume = volume)
+                    }
                 }
             }
             if (_uiState.value.isRoundActive && _uiState.value.hotPotatoPhase == HotPotatoPhase.PLAYING) {

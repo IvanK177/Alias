@@ -6,6 +6,7 @@ enum class SoundEvent {
     CORRECT,
     SKIP,
     TICK,
+    COUNTDOWN_3S,
     TENSION_PULSE,
     ROUND_END,
     EXPLOSION

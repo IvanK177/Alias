@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,14 +53,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aliasparty.game.data.model.GameUiState
@@ -69,20 +67,20 @@ import com.aliasparty.game.data.model.HotPotatoPhase
 import com.aliasparty.game.data.model.WordOutcome
 import com.aliasparty.game.ui.components.SwipeableWordDeck
 import com.aliasparty.game.ui.components.rememberSwipeCardTrigger
+import com.aliasparty.game.ui.theme.AccentOnPrimary
+import com.aliasparty.game.ui.theme.AccentPrimary
+import com.aliasparty.game.ui.theme.AccentPrimaryLight
 import com.aliasparty.game.ui.theme.GuessedGreen
+import com.aliasparty.game.ui.theme.OnGuessedGreen
 import com.aliasparty.game.ui.theme.PartyBackground
 import com.aliasparty.game.ui.theme.PartyCoral
 import com.aliasparty.game.ui.theme.PartyGold
-import com.aliasparty.game.ui.theme.PartyMint
-import com.aliasparty.game.ui.theme.PartyOrange
 import com.aliasparty.game.ui.theme.PartySurface
 import com.aliasparty.game.ui.theme.PartySurfaceElevated
-import com.aliasparty.game.ui.theme.PartySurfaceStroke
 import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
-import com.aliasparty.game.ui.theme.WordCardInk
 import com.aliasparty.game.ui.theme.teamColor
 import com.aliasparty.game.ui.util.triggerBombVibration
 
@@ -124,12 +122,12 @@ fun HotPotatoGameScreen(
                         onExitMatch()
                     }
                 ) {
-                    Text("Выйти", color = PartyCoral, fontWeight = FontWeight.Bold)
+                    Text("Выйти", color = SkipRed, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showExitDialog = false }) {
-                    Text("Остаться", color = PartyMint)
+                    Text("Остаться", color = AccentPrimaryLight)
                 }
             }
         )
@@ -172,27 +170,27 @@ private fun HotPotatoReadyContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = PartySurfaceElevated,
-                    border = BorderStroke(1.dp, PartyOrange.copy(alpha = 0.6f))
+                    shape = RoundedCornerShape(12.dp),
+                    color = PartySurface
                 ) {
                     Text(
-                        text = "РАУНД ${uiState.roundNumber} ИЗ ${uiState.hotPotatoTotalRounds}",
-                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
-                        color = PartyOrange,
+                        text = "Раунд ${uiState.roundNumber} из ${uiState.hotPotatoTotalRounds}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TextSecondary,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                     )
                 }
                 IconButton(
                     onClick = onRequestExit,
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(PartySurfaceElevated)
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PartySurface)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
@@ -203,7 +201,7 @@ private fun HotPotatoReadyContent(
             }
         },
         bottomBar = {
-            Surface(color = PartyBackground.copy(alpha = 0.96f)) {
+            Surface(color = PartyBackground) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -211,26 +209,24 @@ private fun HotPotatoReadyContent(
                 ) {
                     Button(
                         onClick = onStartRound,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PartyOrange,
-                            contentColor = Color.White
+                            containerColor = AccentPrimary,
+                            contentColor = AccentOnPrimary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(64.dp)
+                            .height(56.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Whatshot,
                             contentDescription = null,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
-                            text = "Запустить раунд!",
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = FontWeight.Black
-                            )
+                            text = "Запустить раунд",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
                 }
@@ -244,64 +240,71 @@ private fun HotPotatoReadyContent(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             HotPotatoScoreboardPills(uiState = uiState)
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Fiery bomb badge
-            Surface(
-                shape = CircleShape,
-                color = PartyOrange.copy(alpha = 0.2f),
-                border = BorderStroke(2.dp, PartyOrange),
-                modifier = Modifier.size(112.dp)
+            // Flat bomb icon badge
+            Box(
+                modifier = Modifier
+                    .size(88.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(PartyCoral.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Whatshot,
-                        contentDescription = null,
-                        tint = PartyGold,
-                        modifier = Modifier.size(64.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Rounded.Whatshot,
+                    contentDescription = null,
+                    tint = PartyCoral,
+                    modifier = Modifier.size(48.dp)
+                )
             }
 
             Surface(
-                shape = RoundedCornerShape(30.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = PartySurface,
-                border = BorderStroke(2.dp, activeColor),
-                shadowElevation = 12.dp,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(activeColor.copy(alpha = 0.24f), PartySurface)
-                            )
-                        )
                         .padding(horizontal = 24.dp, vertical = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = "ПЕРВЫЙ ХОД",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            letterSpacing = 1.6.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        color = activeColor
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(activeColor)
+                        )
+                        Text(
+                            text = "ПЕРВЫЙ ХОД",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                letterSpacing = 1.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = activeColor
+                        )
+                    }
+
                     Text(
                         text = activeTeam?.name ?: "Команда",
-                        style = MaterialTheme.typography.displayMedium.copy(fontSize = 36.sp),
+                        style = MaterialTheme.typography.displayLarge,
                         color = TextPrimary,
                         textAlign = TextAlign.Center
                     )
+
                     Text(
-                        text = "Передай телефон этому участнику. Таймер скрыт и взорвётся случайно от 30 до 90 секунд!",
+                        text = "Передайте телефон этому участнику. Таймер скрыт и сработает случайно от 30 до 90 секунд.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextSecondary,
                         textAlign = TextAlign.Center
@@ -314,27 +317,27 @@ private fun HotPotatoReadyContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = PartySurfaceElevated,
-                    border = BorderStroke(1.dp, PartySurfaceStroke)
+                    shape = RoundedCornerShape(12.dp),
+                    color = PartySurface,
+                    modifier = Modifier.wrapContentHeight()
                 ) {
                     Text(
                         text = "Штраф: ${uiState.settings.hotPotatoPenalty.label}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = PartyCoral,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        color = TextSecondary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = PartySurfaceElevated,
-                    border = BorderStroke(1.dp, PartySurfaceStroke)
+                    shape = RoundedCornerShape(12.dp),
+                    color = PartySurface,
+                    modifier = Modifier.wrapContentHeight()
                 ) {
                     Text(
                         text = "Угадано: +1 балл и пас дальше",
                         style = MaterialTheme.typography.labelMedium,
-                        color = PartyMint,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        color = TextSecondary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                     )
                 }
             }
@@ -357,25 +360,15 @@ private fun HotPotatoPlayingContent(
         label = "activePotatoColor"
     )
 
-    // Pulsing hidden fuse indicator (NO countdown digits shown!)
     val pulseTransition = rememberInfiniteTransition(label = "potatoFuse")
     val fuseScale by pulseTransition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.08f,
+        initialValue = 0.97f,
+        targetValue = 1.05f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 480),
+            animation = tween(durationMillis = 500),
             repeatMode = RepeatMode.Reverse
         ),
         label = "fuseScale"
-    )
-    val fuseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.65f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 480),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "fuseAlpha"
     )
 
     Scaffold(containerColor = PartyBackground) { innerPadding ->
@@ -383,55 +376,58 @@ private fun HotPotatoPlayingContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Top bar: round info, secret fuse pill, exit
+            // Top HUD
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "РАУНД ${uiState.roundNumber}/${uiState.hotPotatoTotalRounds}",
-                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp),
-                        color = PartyMint
+                        text = "Раунд ${uiState.roundNumber}/${uiState.hotPotatoTotalRounds}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TextPrimary
                     )
-                    Text(
-                        text = "Угадано в раунде: ${uiState.hotPotatoRoundWordsGuessed}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                    if (uiState.isRecordingAudio) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(SkipRed)
-                            )
-                            Text(
-                                text = "REC",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = 0.8.sp
-                                ),
-                                color = SkipRed
-                            )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Угадано: ${uiState.hotPotatoRoundWordsGuessed}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextMuted
+                        )
+                        if (uiState.isRecordingAudio) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(SkipRed)
+                                )
+                                Text(
+                                    text = "REC",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = SkipRed
+                                )
+                            }
                         }
                     }
                 }
 
-                // Pulsing bomb indicator with hidden time
+                // Pulsing secret fuse pill (flat)
                 Surface(
-                    shape = RoundedCornerShape(50),
-                    color = PartyOrange.copy(alpha = 0.22f * fuseAlpha),
-                    border = BorderStroke(2.dp, PartyOrange.copy(alpha = fuseAlpha)),
+                    shape = RoundedCornerShape(14.dp),
+                    color = PartyCoral.copy(alpha = 0.2f),
                     modifier = Modifier.graphicsLayer {
                         scaleX = fuseScale
                         scaleY = fuseScale
@@ -440,21 +436,21 @@ private fun HotPotatoPlayingContent(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Whatshot,
                             contentDescription = null,
-                            tint = PartyGold,
-                            modifier = Modifier.size(18.dp)
+                            tint = PartyCoral,
+                            modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "ТИКАЕТ...",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.sp
+                            text = "ТИКАЕТ",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp
                             ),
-                            color = PartyGold
+                            color = PartyCoral
                         )
                     }
                 }
@@ -463,8 +459,8 @@ private fun HotPotatoPlayingContent(
                     onClick = onRequestExit,
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(CircleShape)
-                        .background(PartySurfaceElevated)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PartySurface)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
@@ -474,37 +470,37 @@ private fun HotPotatoPlayingContent(
                 }
             }
 
-            // Current holder banner
+            // Holder banner (flat surface, natural wrapping)
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = activeColor.copy(alpha = 0.2f),
-                border = BorderStroke(2.dp, activeColor),
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(18.dp),
+                color = PartySurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(activeColor)
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "ТЕЛЕФОН У",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                letterSpacing = 1.2.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = activeColor
+                            text = "Телефон у",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextMuted
                         )
                         Text(
                             text = activeTeam?.name ?: "Команда",
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = FontWeight.Black
-                            ),
-                            color = TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextPrimary
                         )
                     }
                     if (nextTeam != null && nextTeam.id != activeTeam?.id) {
@@ -520,33 +516,37 @@ private fun HotPotatoPlayingContent(
                             )
                             Text(
                                 text = nextTeam.name,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
                             )
                         }
                     }
                 }
             }
 
-            // Swipe up hint
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = null,
-                    tint = GuessedGreen,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = "Свайп вверх — Угадано и передай дальше",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = GuessedGreen.copy(alpha = 0.9f)
-                )
+            val showSwipeHints = uiState.roundNumber == 1 &&
+                uiState.hotPotatoRoundWordsGuessed == 0 &&
+                uiState.hotPotatoLastPassedFrom == null
+
+            // Swipe up hint (shown only on the very first card of the match)
+            if (showSwipeHints) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowUp,
+                        contentDescription = null,
+                        tint = GuessedGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Свайп вверх — Угадано и пас",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextMuted
+                    )
+                }
             }
 
             // Central swipeable card deck
@@ -572,32 +572,34 @@ private fun HotPotatoPlayingContent(
                 ) {
                     Text(
                         text = "Готовим карточку...",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         color = TextMuted
                     )
                 }
             }
 
-            // Swipe down hint
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = SkipRed,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = "Свайп вниз — Пропуск (телефон остаётся у вас!)",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = SkipRed.copy(alpha = 0.9f)
-                )
+            // Swipe down hint (shown only on the very first card of the match)
+            if (showSwipeHints) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = SkipRed,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Свайп вниз — Пропуск (телефон остаётся)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextMuted
+                    )
+                }
             }
 
-            // Bottom duplicate buttons
+            // Bottom duplicate buttons (56.dp height, 16.dp radius)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -606,55 +608,47 @@ private fun HotPotatoPlayingContent(
             ) {
                 Button(
                     onClick = { swipeTrigger.trigger(WordOutcome.SKIPPED) },
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = SkipRed,
                         contentColor = Color.White
                     ),
                     modifier = Modifier
-                        .weight(0.42f)
-                        .height(64.dp)
+                        .weight(0.44f)
+                        .height(56.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = null,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.size(4.dp))
                     Text(
                         text = "Пропуск",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 15.sp
-                        ),
-                        maxLines = 1
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
 
                 Button(
                     onClick = { swipeTrigger.trigger(WordOutcome.GUESSED) },
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = GuessedGreen,
-                        contentColor = WordCardInk
+                        contentColor = OnGuessedGreen
                     ),
                     modifier = Modifier
-                        .weight(0.58f)
-                        .height(64.dp)
+                        .weight(0.56f)
+                        .height(56.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.size(6.dp))
                     Text(
-                        text = "Угадано → Пас",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 16.sp
-                        ),
-                        maxLines = 1
+                        text = "Угадано и пас",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
             }
@@ -673,7 +667,7 @@ private fun HotPotatoExplodedContent(
         triggerBombVibration(context)
     }
 
-    // Bright flashing explosion background animation
+    // Flat solid flashing background on explosion (no gradients)
     val flashTransition = rememberInfiniteTransition(label = "explosionFlash")
     val flashProgress by flashTransition.animateFloat(
         initialValue = 0f,
@@ -686,7 +680,7 @@ private fun HotPotatoExplodedContent(
     )
     val bgColor = androidx.compose.ui.graphics.lerp(
         Color(0xFFB71C1C),
-        Color(0xFFFF6D00),
+        Color(0xFFE65100),
         flashProgress
     )
 
@@ -697,183 +691,170 @@ private fun HotPotatoExplodedContent(
     val isRoundOver = uiState.isHotPotatoRoundComplete
 
     val buttonText = when {
-        isMatchOver -> "Итоги и номинации!"
+        isMatchOver -> "Итоги и номинации"
         isRoundOver -> "Следующий раунд"
         else -> "Продолжить раунд"
     }
 
     Scaffold(containerColor = bgColor) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            bgColor,
-                            Color(0xFF1F0918).copy(alpha = 0.85f)
-                        )
-                    )
-                )
+                .background(bgColor)
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Column(
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                    .size(88.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(PartySurface),
+                contentAlignment = Alignment.Center
             ) {
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Surface(
-                    shape = CircleShape,
-                    color = PartyGold,
-                    shadowElevation = 20.dp,
-                    modifier = Modifier.size(104.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Whatshot,
-                            contentDescription = "Взрыв",
-                            tint = Color(0xFFB71C1C),
-                            modifier = Modifier.size(62.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = "БУМ!",
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 58.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 3.sp
-                    ),
-                    color = Color.White
+                Icon(
+                    imageVector = Icons.Rounded.Whatshot,
+                    contentDescription = "Взрыв",
+                    tint = SkipRed,
+                    modifier = Modifier.size(50.dp)
                 )
+            }
 
-                Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = Color(0xFF1A0F28).copy(alpha = 0.94f),
-                    border = BorderStroke(2.dp, PartyGold),
-                    modifier = Modifier.fillMaxWidth()
+            Text(
+                text = "БУМ",
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 48.sp,
+                    lineHeight = 52.sp,
+                    letterSpacing = 2.sp
+                ),
+                color = Color.White
+            )
+
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = PartySurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Text(
+                        text = "ТАЙМЕР СРАБОТАЛ У",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            letterSpacing = 1.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = TextMuted
+                    )
+                    Text(
+                        text = explodedTeam?.name ?: "Команда",
+                        style = MaterialTheme.typography.displayMedium,
+                        color = TextPrimary,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (penalty == HotPotatoPenalty.NONE) PartySurfaceElevated else SkipRed
                     ) {
                         Text(
-                            text = "КАРТОШКА ВЗОРВАЛАСЬ У",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                letterSpacing = 1.4.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            ),
-                            color = PartyGold
+                            text = when (penalty) {
+                                HotPotatoPenalty.NONE -> "Без штрафа"
+                                HotPotatoPenalty.POINTS_3 -> "Штраф: −3 балла"
+                                HotPotatoPenalty.POINTS_5 -> "Штраф: −5 баллов"
+                                HotPotatoPenalty.ELIMINATION -> "Выбывает из раунда"
+                            },
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (penalty == HotPotatoPenalty.NONE) TextSecondary else Color.White,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                         )
-                        Text(
-                            text = explodedTeam?.name ?: "Команда",
-                            style = MaterialTheme.typography.displayMedium,
-                            color = TextPrimary,
-                            textAlign = TextAlign.Center
-                        )
+                    }
 
+                    if (survivor != null) {
                         Surface(
-                            shape = RoundedCornerShape(50),
-                            color = SkipRed
+                            shape = RoundedCornerShape(14.dp),
+                            color = PartySurfaceElevated,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = when (penalty) {
-                                    HotPotatoPenalty.POINTS_3 -> "Штраф: −3 балла"
-                                    HotPotatoPenalty.POINTS_5 -> "Штраф: −5 баллов"
-                                    HotPotatoPenalty.ELIMINATION -> "Выбывает из раунда!"
-                                },
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Black
-                                ),
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-                            )
-                        }
-
-                        if (survivor != null) {
-                            Surface(
-                                shape = RoundedCornerShape(18.dp),
-                                color = PartyGold.copy(alpha = 0.18f),
-                                border = BorderStroke(1.5.dp, PartyGold),
-                                modifier = Modifier.fillMaxWidth()
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.EmojiEvents,
-                                        contentDescription = null,
-                                        tint = PartyGold,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                    Text(
-                                        text = "Выжил в раунде: ${survivor.name} (+3 балла)",
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.ExtraBold
-                                        ),
-                                        color = PartyGold,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.EmojiEvents,
+                                    contentDescription = null,
+                                    tint = PartyGold,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Text(
+                                    text = "Выжил: ${survivor.name} (+3 балла)",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
                 }
+            }
 
-                HotPotatoScoreboardPills(uiState = uiState)
+            HotPotatoScoreboardPills(uiState = uiState)
 
+            Spacer(modifier = Modifier.weight(1f))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 if (uiState.lastRoundMoments.isNotEmpty()) {
                     Button(
                         onClick = onOpenGoldenMoments,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PartyGold,
-                            contentColor = WordCardInk
+                            containerColor = PartySurface,
+                            contentColor = TextPrimary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(56.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Mic,
                             contentDescription = null,
+                            tint = AccentPrimaryLight,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(
                             text = "Золотые моменты раунда (${uiState.lastRoundMoments.size})",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black)
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
-
                 Button(
                     onClick = onAdvance,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isMatchOver) PartyGold else Color.White,
-                        contentColor = WordCardInk
+                        containerColor = AccentPrimary,
+                        contentColor = AccentOnPrimary
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(64.dp)
+                        .height(56.dp)
                 ) {
                     Text(
                         text = buttonText,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 18.sp
-                        )
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Icon(
@@ -883,7 +864,7 @@ private fun HotPotatoExplodedContent(
                             Icons.AutoMirrored.Rounded.ArrowForward
                         },
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -903,38 +884,31 @@ private fun HotPotatoScoreboardPills(uiState: GameUiState) {
             val isEliminated = team.id in uiState.hotPotatoEliminatedTeamIds
             val color = teamColor(team.colorIndex)
             Surface(
-                shape = RoundedCornerShape(50),
-                color = if (isEliminated) PartySurface.copy(alpha = 0.5f) else PartySurface,
-                border = BorderStroke(
-                    1.dp,
-                    if (isEliminated) SkipRed.copy(alpha = 0.5f) else color.copy(alpha = 0.7f)
-                )
+                shape = RoundedCornerShape(14.dp),
+                color = if (isEliminated) PartySurface.copy(alpha = 0.6f) else PartySurface,
+                modifier = Modifier.wrapContentHeight()
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(9.dp)
                             .clip(CircleShape)
                             .background(if (isEliminated) TextMuted else color)
                     )
                     Text(
                         text = team.name,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelMedium.copy(
                             textDecoration = if (isEliminated) TextDecoration.LineThrough else null
                         ),
                         color = if (isEliminated) TextMuted else TextPrimary
                     )
                     Text(
                         text = "${team.score}",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 13.sp
-                        ),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = if (isEliminated) TextMuted else color
                     )
                 }

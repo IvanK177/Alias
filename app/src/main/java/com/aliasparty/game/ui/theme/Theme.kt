@@ -5,13 +5,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
 private val AliasDarkColorScheme = darkColorScheme(
-    primary = PartyCoral,
-    onPrimary = TextPrimary,
-    primaryContainer = PartyCoralDark,
+    primary = AccentPrimary,
+    onPrimary = AccentOnPrimary,
+    primaryContainer = PartySurfaceElevated,
     onPrimaryContainer = TextPrimary,
-    secondary = PartyMint,
-    onSecondary = WordCardInk,
-    secondaryContainer = PartyMintDark,
+    secondary = PartyCoral,
+    onSecondary = TextPrimary,
+    secondaryContainer = PartySurfaceElevated,
     onSecondaryContainer = TextPrimary,
     tertiary = PartyGold,
     onTertiary = WordCardInk,

@@ -20,23 +20,25 @@ class GameDataValidationTest {
     }
 
     @Test
-    fun `game data json has 6 valid categories, 120-150 words, hardcore points 2-3, taboo words, and modifiers`() {
+    fun `game data json has 6 valid categories, 1200 unique words, hardcore points 2-3, taboo words, and modifiers`() {
         val db = parseGameDatabase(loadAssetsJson())
 
         assertEquals(6, GameCategories.ALL.size)
         val categories = db.words.map { it.category }.toSet()
         assertEquals(GameCategories.ALL.toSet(), categories)
 
-        assertTrue(
-            "Total words should be in 120..150, got ${db.words.size}",
-            db.words.size in 120..150
+        assertEquals(
+            "Total words should be 1200, got ${db.words.size}",
+            1200,
+            db.words.size
         )
 
         GameCategories.ALL.forEach { category ->
             val count = db.words.count { it.category == category }
-            assertTrue(
-                "Category '$category' should have 20..25 words, got $count",
-                count in 20..25
+            assertEquals(
+                "Category '$category' should have exactly 200 words, got $count",
+                200,
+                count
             )
         }
 

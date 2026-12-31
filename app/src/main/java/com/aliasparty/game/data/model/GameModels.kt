@@ -40,6 +40,7 @@ enum class HotPotatoPenalty(
     val label: String,
     val pointsPenalty: Int
 ) {
+    NONE("Без штрафа", 0),
     POINTS_3("−3 балла", 3),
     POINTS_5("−5 баллов", 5),
     ELIMINATION("Выбывание", 0)

@@ -1,11 +1,12 @@
 package com.aliasparty.game.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,41 +14,48 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aliasparty.game.data.model.GameCategories
 import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.SoundPack
 import com.aliasparty.game.ui.components.SoundPackBadge
+import com.aliasparty.game.ui.theme.AccentOnPrimary
+import com.aliasparty.game.ui.theme.AccentPrimary
 import com.aliasparty.game.ui.theme.PartyBackground
 import com.aliasparty.game.ui.theme.PartyCoral
-import com.aliasparty.game.ui.theme.PartyGold
-import com.aliasparty.game.ui.theme.PartyMint
-import com.aliasparty.game.ui.theme.PartyOrange
 import com.aliasparty.game.ui.theme.PartySurface
-import com.aliasparty.game.ui.theme.PartySurfaceStroke
-import com.aliasparty.game.ui.theme.PartyViolet
+import com.aliasparty.game.ui.theme.PartySurfaceElevated
+import com.aliasparty.game.ui.theme.SkipRed
+import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
 
@@ -58,344 +66,281 @@ fun HomeScreen(
     onHotPotatoSelected: () -> Unit,
     onSelectSoundPack: (SoundPack) -> Unit
 ) {
-    Scaffold(containerColor = PartyBackground) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF211447),
-                            PartyBackground,
-                            Color(0xFF0E091E)
-                        )
-                    )
-                )
-                .padding(innerPadding)
-        ) {
-            // Decorative background glows
-            Box(
-                modifier = Modifier
-                    .size(260.dp)
-                    .align(Alignment.TopEnd)
-                    .padding(top = 8.dp)
-                    .clip(CircleShape)
-                    .background(PartyCoral.copy(alpha = 0.14f))
-            )
-            Box(
-                modifier = Modifier
-                    .size(220.dp)
-                    .align(Alignment.BottomStart)
-                    .clip(CircleShape)
-                    .background(PartyMint.copy(alpha = 0.10f))
-            )
+    var showRulesDialog by remember { mutableStateOf(false) }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Party Logo Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = PartyCoral,
-                        shadowElevation = 10.dp,
-                        modifier = Modifier.size(56.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Style,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "АЛИАС+",
-                            style = MaterialTheme.typography.displayLarge,
-                            color = TextPrimary
-                        )
-                        Text(
-                            text = "ИГРА ДЛЯ ВЕЧЕРИНОК ОФЛАЙН",
-                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
-                            color = PartyMint
-                        )
-                    }
-                    SoundPackBadge(
-                        selectedPack = uiState.settings.soundPack,
-                        onSelectPack = onSelectSoundPack
-                    )
-                }
-
-                // Offline database status pill
-                if (uiState.isDataLoaded) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = PartySurface.copy(alpha = 0.9f),
-                        border = BorderStroke(1.dp, PartySurfaceStroke)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = PartyGold,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "${uiState.totalWordsCount} слов • ${GameCategories.ALL.size} колод • ${uiState.totalModifiersCount} правил",
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                color = TextSecondary
-                            )
-                        }
-                    }
-                } else if (uiState.dataError != null) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = PartyCoral.copy(alpha = 0.2f),
-                        border = BorderStroke(1.dp, PartyCoral)
-                    ) {
-                        Text(
-                            text = "Ошибка загрузки базы: ${uiState.dataError}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextPrimary,
-                            modifier = Modifier.padding(14.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
+    if (showRulesDialog) {
+        AlertDialog(
+            onDismissRequest = { showRulesDialog = false },
+            containerColor = PartySurface,
+            title = {
                 Text(
-                    text = "Выбери режим",
+                    text = "Как играть",
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary
                 )
-
-                // Active mode: Классика+
-                Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    shadowElevation = 14.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
-                        .clickable(enabled = uiState.isDataLoaded, onClick = onClassicSelected)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(PartyCoral, PartyViolet)
-                                )
-                            )
-                            .padding(24.dp)
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = Color.White.copy(alpha = 0.22f)
-                                ) {
-                                    Text(
-                                        text = "ХИТ ВЕЧЕРИНКИ",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                    )
-                                }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = Color.White
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PlayArrow,
-                                        contentDescription = "Играть в Классику+",
-                                        tint = PartyCoral,
-                                        modifier = Modifier
-                                            .padding(8.dp)
-                                            .size(28.dp)
-                                    )
-                                }
-                            }
-
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "Классика+",
-                                    style = MaterialTheme.typography.displayMedium,
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = "Команды, таймер, свайпы карточек, режим «Табу», разная цена слов и безумные правила раунда.",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = Color.White.copy(alpha = 0.92f)
-                                )
-                            }
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                FeatureTag("Табу")
-                                FeatureTag("Модификаторы")
-                                FeatureTag("1–3 балла")
-                            }
-                        }
-                    }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    RulesParagraph(
+                        title = "Управление",
+                        body = "Свайп вверх — слово угадано. Свайп вниз — пропуск. Можно нажимать и кнопки снизу."
+                    )
+                    RulesParagraph(
+                        title = "Классика+",
+                        body = "Команды объясняют слова на время до целевого счёта. Можно включить Табу, цену слов 1–3 и модификаторы раунда."
+                    )
+                    RulesParagraph(
+                        title = "Горячая картошка",
+                        body = "Скрытый таймер от 30 до 90 секунд. Угадал слово — передай телефон следующему участнику по кругу."
+                    )
+                    RulesParagraph(
+                        title = "Золотые моменты",
+                        body = "Включите запись в настройках, чтобы поймать смех, самое долгое слово и финал раунда и поделиться клипом."
+                    )
                 }
-
-                // Active mode: Горячая картошка
-                Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    shadowElevation = 14.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
-                        .clickable(enabled = uiState.isDataLoaded, onClick = onHotPotatoSelected)
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showRulesDialog = false },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AccentPrimary,
+                        contentColor = AccentOnPrimary
+                    )
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(PartyOrange, PartyCoral)
-                                )
-                            )
-                            .padding(24.dp)
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = Color.White.copy(alpha = 0.22f)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Whatshot,
-                                                contentDescription = null,
-                                                tint = PartyGold,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            Text(
-                                                text = "НОВЫЙ РЕЖИМ",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = Color.White
-                                            )
-                                        }
-                                    }
-                                }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = Color.White
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PlayArrow,
-                                        contentDescription = "Играть в Горячую картошку",
-                                        tint = PartyOrange,
-                                        modifier = Modifier
-                                            .padding(8.dp)
-                                            .size(28.dp)
-                                    )
-                                }
-                            }
-
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "Горячая картошка",
-                                    style = MaterialTheme.typography.displayMedium.copy(fontSize = 30.sp),
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = "Скрытый таймер 30–90 сек! Объясняй слово, жми «Угадано» и скорее передавай телефон по кругу!",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = Color.White.copy(alpha = 0.92f)
-                                )
-                            }
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                FeatureTag("Скрытый таймер")
-                                FeatureTag("30–90 сек")
-                                FeatureTag("По кругу")
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                // Quick rules hint card
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = PartySurface.copy(alpha = 0.7f),
-                    border = BorderStroke(1.dp, PartySurfaceStroke)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "Как играть",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = PartyMint
-                            )
-                            Text(
-                                text = "Свайп вверх — слово угадано. Свайп вниз — пропуск. В конце матча смотри номинации и ачивки команд!",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = TextSecondary
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
+                    Text(
+                        text = "Понятно",
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             }
+        )
+    }
+
+    Scaffold(containerColor = PartyBackground) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PartyBackground)
+                .padding(innerPadding)
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Compact header: logo + title + help '?' + sound pack badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(AccentPrimary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Style,
+                        contentDescription = null,
+                        tint = AccentOnPrimary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                Text(
+                    text = "Алиас+",
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.2.sp
+                    ),
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+
+                IconButton(
+                    onClick = { showRulesDialog = true },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PartySurface)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                        contentDescription = "Как играть",
+                        tint = TextSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                SoundPackBadge(
+                    selectedPack = uiState.settings.soundPack,
+                    onSelectPack = onSelectSoundPack
+                )
+            }
+
+            // Quiet offline stats subtitle
+            if (uiState.isDataLoaded) {
+                Text(
+                    text = "${uiState.totalWordsCount} слов • ${GameCategories.ALL.size} колод • ${uiState.totalModifiersCount} правил • офлайн",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextMuted
+                )
+            } else if (uiState.dataError != null) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = SkipRed.copy(alpha = 0.16f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Ошибка загрузки базы: ${uiState.dataError}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SkipRed,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = "Режимы игры",
+                style = MaterialTheme.typography.titleLarge,
+                color = TextSecondary
+            )
+
+            // Active mode: Классика+ (timer icon so it doesn't duplicate app logo)
+            ModeCard(
+                icon = Icons.Rounded.Timer,
+                iconContainerColor = AccentPrimary,
+                iconTint = AccentOnPrimary,
+                title = "Классика+",
+                description = "Команды, таймер, свайпы карточек, режим «Табу», цена слов и случайные правила раунда.",
+                tags = listOf("Табу", "Модификаторы", "1–3 балла"),
+                enabled = uiState.isDataLoaded,
+                onClick = onClassicSelected
+            )
+
+            // Active mode: Горячая картошка
+            ModeCard(
+                icon = Icons.Rounded.Whatshot,
+                iconContainerColor = PartyCoral,
+                iconTint = Color.White,
+                title = "Горячая картошка",
+                description = "Скрытый таймер от 30 до 90 секунд. Объясняй слово и передавай телефон дальше по кругу.",
+                tags = listOf("Скрытый таймер", "30–90 сек", "По кругу"),
+                enabled = uiState.isDataLoaded,
+                onClick = onHotPotatoSelected
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun FeatureTag(label: String) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = Color.Black.copy(alpha = 0.24f)
-    ) {
+private fun RulesParagraph(title: String, body: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = Color.White,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = TextPrimary
         )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ModeCard(
+    icon: ImageVector,
+    iconContainerColor: Color,
+    iconTint: Color,
+    title: String,
+    description: String,
+    tags: List<String>,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = PartySurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(iconContainerColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = "Выбрать режим",
+                    tint = TextSecondary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyLarge,
+                color = TextSecondary
+            )
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                tags.forEach { tag ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = PartySurfaceElevated,
+                        modifier = Modifier.wrapContentHeight()
+                    ) {
+                        Text(
+                            text = tag,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextSecondary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
