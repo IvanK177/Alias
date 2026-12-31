@@ -20,11 +20,17 @@ class GameDataValidationTest {
     }
 
     @Test
-    fun `game data json has valid categories, word counts, taboo words, and modifiers`() {
+    fun `game data json has 6 valid categories, 120-150 words, hardcore points 2-3, taboo words, and modifiers`() {
         val db = parseGameDatabase(loadAssetsJson())
 
+        assertEquals(6, GameCategories.ALL.size)
         val categories = db.words.map { it.category }.toSet()
         assertEquals(GameCategories.ALL.toSet(), categories)
+
+        assertTrue(
+            "Total words should be in 120..150, got ${db.words.size}",
+            db.words.size in 120..150
+        )
 
         GameCategories.ALL.forEach { category ->
             val count = db.words.count { it.category == category }
@@ -37,11 +43,20 @@ class GameDataValidationTest {
         val ids = db.words.map { it.id }
         assertEquals("Word IDs must be unique", ids.size, ids.toSet().size)
 
+        val wordsLower = db.words.map { it.word.lowercase() }
+        assertEquals("Words should be unique", wordsLower.size, wordsLower.toSet().size)
+
         val cyrillicRegex = Regex("[А-Яа-яЁё]")
         db.words.forEach { item ->
             assertTrue("Word must not be blank (id=${item.id})", item.word.isNotBlank())
             assertTrue("Word must contain Cyrillic (id=${item.id})", cyrillicRegex.containsMatchIn(item.word))
             assertTrue("Points must be in 1..3 (id=${item.id})", item.points in 1..3)
+            if (item.category == GameCategories.HARDCORE) {
+                assertTrue(
+                    "Hardcore word must be 2 or 3 points (id=${item.id}, word=${item.word})",
+                    item.points in 2..3
+                )
+            }
             assertEquals("Word must have exactly 3 taboo words (id=${item.id})", 3, item.taboo.size)
             assertEquals(
                 "Taboo words must be unique (id=${item.id})",

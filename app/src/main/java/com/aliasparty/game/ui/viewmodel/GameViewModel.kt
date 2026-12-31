@@ -12,6 +12,7 @@ import com.aliasparty.game.audio.SoundEngine
 import com.aliasparty.game.audio.SoundEvent
 import com.aliasparty.game.audio.SoundPoolManager
 import com.aliasparty.game.data.model.AmplitudeSample
+import com.aliasparty.game.data.model.GameCategories
 import com.aliasparty.game.data.model.GameDatabase
 import com.aliasparty.game.data.model.GameMode
 import com.aliasparty.game.data.model.GameUiState
@@ -25,6 +26,7 @@ import com.aliasparty.game.data.model.PlayedWord
 import com.aliasparty.game.data.model.RoundModifier
 import com.aliasparty.game.data.model.SoundPack
 import com.aliasparty.game.data.model.Team
+import com.aliasparty.game.data.model.WordDeckEngine
 import com.aliasparty.game.data.model.WordItem
 import com.aliasparty.game.data.model.WordOutcome
 import com.aliasparty.game.data.model.WordTimeSpan
@@ -52,7 +54,7 @@ class GameViewModel(
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
 
     private var database: GameDatabase? = null
-    private val wordDeck = ArrayDeque<WordItem>()
+    private val wordDeckEngine = WordDeckEngine()
     private val modifierDeck = ArrayDeque<RoundModifier>()
     private val statsCollector = MatchStatsCollector()
     private var wordShownAtMillis: Long = 0L
@@ -83,12 +85,14 @@ class GameViewModel(
             .onSuccess { db ->
                 database = db
                 nextTeamId = (_uiState.value.settings.teams.maxOfOrNull { it.id } ?: 0) + 1
+                val counts = db.words.groupingBy { it.category }.eachCount()
                 _uiState.update {
                     it.copy(
                         isDataLoaded = true,
                         dataError = null,
                         totalWordsCount = db.words.size,
-                        totalModifiersCount = db.modifiers.size
+                        totalModifiersCount = db.modifiers.size,
+                        categoryWordCounts = counts
                     )
                 }
             }
@@ -145,13 +149,20 @@ class GameViewModel(
     fun toggleCategory(category: String) {
         _uiState.update { state ->
             val current = state.settings.selectedCategories
-            val updated = if (category in current) {
-                if (current.size <= 1) return@update state
-                current - category
-            } else {
-                current + category
-            }
+            val updated = if (category in current) current - category else current + category
             state.copy(settings = state.settings.copy(selectedCategories = updated))
+        }
+    }
+
+    fun selectAllCategories() {
+        _uiState.update { state ->
+            state.copy(settings = state.settings.copy(selectedCategories = GameCategories.ALL.toSet()))
+        }
+    }
+
+    fun clearSelectedCategories() {
+        _uiState.update { state ->
+            state.copy(settings = state.settings.copy(selectedCategories = emptySet()))
         }
     }
 
@@ -246,17 +257,21 @@ class GameViewModel(
     }
 
     fun startNewMatch() {
+        val state = _uiState.value
+        if (state.settings.selectedCategories.isEmpty()) return
         cancelTimer()
         stopAndCancelRecording()
         roundRecorder.clearAllCache()
-        val state = _uiState.value
         val normalizedTeams = normalizeTeams(state.settings.teams)
 
-        wordDeck.clear()
+        wordDeckEngine.configure(
+            allWords = database?.words.orEmpty(),
+            selectedCategories = state.settings.selectedCategories,
+            random = random
+        )
         modifierDeck.clear()
         statsCollector.reset()
         classicRoundStuckWord = null
-        refillWordDeck(state.settings.selectedCategories)
         refillModifierDeck()
 
         val firstModifier = if (state.settings.modifiersEnabled) drawNextModifier() else null
@@ -475,16 +490,20 @@ class GameViewModel(
     // region Hot Potato mode
 
     fun startHotPotatoMatch() {
+        val state = _uiState.value
+        if (state.settings.selectedCategories.isEmpty()) return
         cancelTimer()
         stopAndCancelRecording()
         roundRecorder.clearAllCache()
-        val state = _uiState.value
         val normalizedTeams = normalizeTeams(state.settings.teams)
 
-        wordDeck.clear()
+        wordDeckEngine.configure(
+            allWords = database?.words.orEmpty(),
+            selectedCategories = state.settings.selectedCategories,
+            random = random
+        )
         statsCollector.reset()
         classicRoundStuckWord = null
-        refillWordDeck(state.settings.selectedCategories)
 
         _uiState.update {
             it.copy(
@@ -885,19 +904,14 @@ class GameViewModel(
     }
 
     private fun drawNextWord(selectedCategories: Set<String>): WordItem? {
-        if (wordDeck.isEmpty()) {
-            refillWordDeck(selectedCategories)
+        if (wordDeckEngine.poolSize() == 0) {
+            wordDeckEngine.configure(
+                allWords = database?.words.orEmpty(),
+                selectedCategories = selectedCategories,
+                random = random
+            )
         }
-        return wordDeck.removeFirstOrNull()
-    }
-
-    private fun refillWordDeck(selectedCategories: Set<String>) {
-        val allWords = database?.words.orEmpty()
-        val filtered = allWords.filter { it.category in selectedCategories }
-            .ifEmpty { allWords }
-        if (filtered.isNotEmpty()) {
-            wordDeck.addAll(filtered.shuffled(random))
-        }
+        return wordDeckEngine.drawNext(random)
     }
 
     private fun drawNextModifier(): RoundModifier? {

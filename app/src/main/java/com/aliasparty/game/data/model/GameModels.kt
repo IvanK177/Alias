@@ -60,12 +60,30 @@ enum class SoundPack(
     MUTE("Без звука", "Тихий режим")
 }
 
-object GameCategories {
-    const val BASIC = "Базовая"
-    const val HARD = "Сложная"
-    const val MOVIES = "Кино и поп-культура"
+data class DeckInfo(
+    val id: String,
+    val title: String,
+    val description: String
+)
 
-    val ALL = listOf(BASIC, HARD, MOVIES)
+object GameCategories {
+    const val LIFE = "Быт и жизнь"
+    const val CINEMA_MUSIC = "Кино и музыка"
+    const val INTERNET_GAMES = "Интернет и игры"
+    const val GENERATION_GAP = "Конфликт поколений"
+    const val HARDCORE = "Хардкор"
+    const val TRAVEL_FUN = "Путешествия и отдых"
+
+    val DECKS = listOf(
+        DeckInfo(LIFE, LIFE, "Дедлайны, быт и будни"),
+        DeckInfo(CINEMA_MUSIC, CINEMA_MUSIC, "Фильмы, аниме и хиты"),
+        DeckInfo(INTERNET_GAMES, INTERNET_GAMES, "Мемы, игры и нейросети"),
+        DeckInfo(GENERATION_GAP, GENERATION_GAP, "Зумеры против 90-х"),
+        DeckInfo(HARDCORE, HARDCORE, "Абстракции на 2–3 балла"),
+        DeckInfo(TRAVEL_FUN, TRAVEL_FUN, "Отпуск, драйв и тусовки")
+    )
+
+    val ALL: List<String> = DECKS.map { it.id }
 }
 
 data class MatchSettings(
@@ -158,6 +176,7 @@ data class GameUiState(
     val dataError: String? = null,
     val totalWordsCount: Int = 0,
     val totalModifiersCount: Int = 0,
+    val categoryWordCounts: Map<String, Int> = emptyMap(),
     val gameMode: GameMode = GameMode.CLASSIC,
     val settings: MatchSettings = MatchSettings(),
     val teams: List<Team> = MatchSettings.defaultTeams(),
@@ -185,6 +204,15 @@ data class GameUiState(
 ) {
     val currentTeam: Team?
         get() = teams.getOrNull(currentTeamIndex)
+
+    val selectedWordsCount: Int
+        get() = settings.selectedCategories.sumOf { categoryWordCounts[it] ?: 0 }
+
+    val canStartMatch: Boolean
+        get() = isDataLoaded &&
+            settings.teams.size >= MatchSettings.MIN_TEAMS &&
+            settings.selectedCategories.isNotEmpty() &&
+            selectedWordsCount > 0
 
     val nextActiveTeam: Team?
         get() {

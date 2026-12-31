@@ -47,11 +47,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aliasparty.game.data.model.GameCategories
 import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.HotPotatoPenalty
 import com.aliasparty.game.data.model.MatchSettings
 import com.aliasparty.game.data.model.SoundPack
+import com.aliasparty.game.ui.components.DeckSelectorSection
 import com.aliasparty.game.ui.components.GoldenMomentsToggleCard
 import com.aliasparty.game.ui.components.SoundPackCard
 import com.aliasparty.game.ui.theme.PartyBackground
@@ -72,12 +72,13 @@ import com.aliasparty.game.ui.theme.teamColor
 @Composable
 fun HotPotatoSetupScreen(
     uiState: GameUiState,
-    categoryCount: (String) -> Int,
     onBack: () -> Unit,
     onAddTeam: () -> Unit,
     onUpdateTeamName: (Int, String) -> Unit,
     onRemoveTeam: (Int) -> Unit,
     onToggleCategory: (String) -> Unit,
+    onSelectAllCategories: () -> Unit,
+    onClearCategories: () -> Unit,
     onSelectRounds: (Int) -> Unit,
     onSelectPenalty: (HotPotatoPenalty) -> Unit,
     onToggleTaboo: (Boolean) -> Unit,
@@ -129,7 +130,7 @@ fun HotPotatoSetupScreen(
                 ) {
                     Button(
                         onClick = onStartMatch,
-                        enabled = uiState.isDataLoaded && settings.teams.size >= MatchSettings.MIN_TEAMS,
+                        enabled = uiState.canStartMatch,
                         shape = RoundedCornerShape(22.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PartyOrange,
@@ -346,40 +347,23 @@ fun HotPotatoSetupScreen(
                 }
             }
 
-            // Categories
+            // Multi-select decks
+            DeckSelectorSection(
+                selectedCategories = settings.selectedCategories,
+                categoryWordCounts = uiState.categoryWordCounts,
+                onToggleCategory = onToggleCategory,
+                onSelectAll = onSelectAllCategories,
+                onClearAll = onClearCategories
+            )
+
+            // Optional Taboo toggle
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = PartySurface,
                 border = BorderStroke(1.dp, PartySurfaceStroke),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = "Категории слов",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextPrimary
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        GameCategories.ALL.forEach { category ->
-                            val selected = category in settings.selectedCategories
-                            val count = categoryCount(category)
-                            PotatoPill(
-                                text = if (count > 0) "$category ($count)" else category,
-                                selected = selected,
-                                selectedColor = PartyMint,
-                                selectedTextColor = WordCardInk,
-                                onClick = { onToggleCategory(category) }
-                            )
-                        }
-                    }
-
-                    // Optional Taboo toggle
+                Box(modifier = Modifier.padding(14.dp)) {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = PartySurfaceElevated,

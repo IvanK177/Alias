@@ -50,10 +50,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aliasparty.game.data.model.GameCategories
 import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.MatchSettings
 import com.aliasparty.game.data.model.SoundPack
+import com.aliasparty.game.ui.components.DeckSelectorSection
 import com.aliasparty.game.ui.components.GoldenMomentsToggleCard
 import com.aliasparty.game.ui.components.SoundPackCard
 import com.aliasparty.game.ui.theme.PartyBackground
@@ -74,12 +74,13 @@ import com.aliasparty.game.ui.theme.teamColor
 @Composable
 fun MatchSetupScreen(
     uiState: GameUiState,
-    categoryCount: (String) -> Int,
     onBack: () -> Unit,
     onAddTeam: () -> Unit,
     onUpdateTeamName: (Int, String) -> Unit,
     onRemoveTeam: (Int) -> Unit,
     onToggleCategory: (String) -> Unit,
+    onSelectAllCategories: () -> Unit,
+    onClearCategories: () -> Unit,
     onSelectDuration: (Int) -> Unit,
     onSelectTargetScore: (Int) -> Unit,
     onSelectSkipPenalty: (Int) -> Unit,
@@ -134,7 +135,7 @@ fun MatchSetupScreen(
                 ) {
                     Button(
                         onClick = onStartMatch,
-                        enabled = uiState.isDataLoaded && settings.teams.size >= MatchSettings.MIN_TEAMS,
+                        enabled = uiState.canStartMatch,
                         shape = RoundedCornerShape(22.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PartyCoral,
@@ -256,25 +257,14 @@ fun MatchSetupScreen(
                 }
             }
 
-            // Categories
-            SetupSectionCard(title = "Категории слов") {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    GameCategories.ALL.forEach { category ->
-                        val selected = category in settings.selectedCategories
-                        val count = categoryCount(category)
-                        SelectablePill(
-                            text = if (count > 0) "$category ($count)" else category,
-                            selected = selected,
-                            selectedColor = PartyMint,
-                            selectedTextColor = WordCardInk,
-                            onClick = { onToggleCategory(category) }
-                        )
-                    }
-                }
-            }
+            // Multi-select decks
+            DeckSelectorSection(
+                selectedCategories = settings.selectedCategories,
+                categoryWordCounts = uiState.categoryWordCounts,
+                onToggleCategory = onToggleCategory,
+                onSelectAll = onSelectAllCategories,
+                onClearAll = onClearCategories
+            )
 
             // Duration, target score, skip penalty
             SetupSectionCard(title = "Параметры раунда") {

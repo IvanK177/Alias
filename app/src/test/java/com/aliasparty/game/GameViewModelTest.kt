@@ -4,6 +4,7 @@ import com.aliasparty.game.audio.RecordedRoundResult
 import com.aliasparty.game.audio.RoundRecorder
 import com.aliasparty.game.audio.SoundEngine
 import com.aliasparty.game.audio.SoundEvent
+import com.aliasparty.game.data.model.GameCategories
 import com.aliasparty.game.data.model.GameDatabase
 import com.aliasparty.game.data.model.HotPotatoPenalty
 import com.aliasparty.game.data.model.HotPotatoPhase
@@ -42,10 +43,10 @@ class GameViewModelTest {
 
     private val fakeDb = GameDatabase(
         words = listOf(
-            WordItem(1, "Холодильник", 1, listOf("еда", "мороз", "кухня"), "Базовая"),
-            WordItem(2, "Пылесос", 2, listOf("уборка", "ковёр", "шум"), "Базовая"),
-            WordItem(3, "Прокрастинация", 3, listOf("откладывать", "лень", "дедлайн"), "Сложная"),
-            WordItem(4, "Матрица", 1, listOf("Нео", "таблетка", "симуляция"), "Кино и поп-культура")
+            WordItem(1, "Дедлайн", 1, listOf("срок", "успеть", "время"), GameCategories.LIFE),
+            WordItem(2, "Ипотека", 2, listOf("кредит", "квартира", "банк"), GameCategories.LIFE),
+            WordItem(3, "Сарказм", 3, listOf("насмешка", "ирония", "шутка"), GameCategories.HARDCORE),
+            WordItem(4, "Матрица", 1, listOf("Нео", "таблетка", "симуляция"), GameCategories.CINEMA_MUSIC)
         ),
         modifiers = listOf(
             RoundModifier("Объяснять шёпотом", "Говори тихо."),
@@ -378,6 +379,29 @@ class GameViewModelTest {
         val cancelsBefore = cancelledCount
         vm.stopTimerAndReset()
         assertTrue(cancelledCount > cancelsBefore)
+    }
+
+    @Test
+    fun `deck multi-select updates selectedWordsCount and disables match start when empty`() {
+        val vm = GameViewModel(fakeRepo, tickMillis = 1000L, random = Random(1), timeProvider = { fakeClockMillis })
+        assertEquals(4, vm.uiState.value.selectedWordsCount)
+        assertTrue(vm.uiState.value.canStartMatch)
+
+        vm.clearSelectedCategories()
+        assertEquals(0, vm.uiState.value.selectedWordsCount)
+        assertEquals(false, vm.uiState.value.canStartMatch)
+
+        vm.toggleCategory(GameCategories.LIFE)
+        assertEquals(2, vm.uiState.value.selectedWordsCount)
+        assertTrue(vm.uiState.value.canStartMatch)
+
+        vm.toggleCategory(GameCategories.LIFE)
+        assertEquals(0, vm.uiState.value.selectedWordsCount)
+        assertEquals(false, vm.uiState.value.canStartMatch)
+
+        vm.selectAllCategories()
+        assertEquals(4, vm.uiState.value.selectedWordsCount)
+        assertTrue(vm.uiState.value.canStartMatch)
     }
 
     @Test

@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aliasparty.game.data.model.GameCategories
 import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.SoundPack
 import com.aliasparty.game.ui.components.SoundPackBadge
@@ -155,7 +156,7 @@ fun HomeScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "${uiState.totalWordsCount} слов • 3 категории • ${uiState.totalModifiersCount} правил",
+                                text = "${uiState.totalWordsCount} слов • ${GameCategories.ALL.size} колод • ${uiState.totalModifiersCount} правил",
                                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
                                 color = TextSecondary
                             )

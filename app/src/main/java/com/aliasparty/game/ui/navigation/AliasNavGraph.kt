@@ -61,12 +61,13 @@ fun AliasNavGraph() {
         composable(AliasRoutes.SETUP) {
             MatchSetupScreen(
                 uiState = uiState,
-                categoryCount = viewModel::categoryWordCount,
                 onBack = { navController.popBackStack() },
                 onAddTeam = viewModel::addTeam,
                 onUpdateTeamName = viewModel::updateTeamName,
                 onRemoveTeam = viewModel::removeTeam,
                 onToggleCategory = viewModel::toggleCategory,
+                onSelectAllCategories = viewModel::selectAllCategories,
+                onClearCategories = viewModel::clearSelectedCategories,
                 onSelectDuration = viewModel::setRoundDuration,
                 onSelectTargetScore = viewModel::setTargetScore,
                 onSelectSkipPenalty = viewModel::setSkipPenalty,
@@ -139,12 +140,13 @@ fun AliasNavGraph() {
         composable(AliasRoutes.HOT_POTATO_SETUP) {
             HotPotatoSetupScreen(
                 uiState = uiState,
-                categoryCount = viewModel::categoryWordCount,
                 onBack = { navController.popBackStack() },
                 onAddTeam = viewModel::addTeam,
                 onUpdateTeamName = viewModel::updateTeamName,
                 onRemoveTeam = viewModel::removeTeam,
                 onToggleCategory = viewModel::toggleCategory,
+                onSelectAllCategories = viewModel::selectAllCategories,
+                onClearCategories = viewModel::clearSelectedCategories,
                 onSelectRounds = viewModel::setHotPotatoRounds,
                 onSelectPenalty = viewModel::setHotPotatoPenalty,
                 onToggleTaboo = viewModel::setHotPotatoTabooEnabled,
