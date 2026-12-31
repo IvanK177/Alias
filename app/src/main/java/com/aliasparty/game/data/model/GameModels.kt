@@ -126,14 +126,18 @@ data class MatchSettings(
 
 enum class WordOutcome {
     GUESSED,
-    SKIPPED
+    SKIPPED,
+    IGNORED
 }
 
 @Immutable
 data class PlayedWord(
     val word: WordItem,
     val outcome: WordOutcome,
-    val durationMillis: Long = 0L
+    val durationMillis: Long = 0L,
+    val teamId: Int? = null,
+    val teamName: String? = null,
+    val isLastOnTimer: Boolean = false
 )
 
 @Immutable
@@ -243,6 +247,9 @@ data class GameUiState(
 
     val skippedCount: Int
         get() = roundPlayedWords.count { it.outcome == WordOutcome.SKIPPED }
+
+    val ignoredCount: Int
+        get() = roundPlayedWords.count { it.outcome == WordOutcome.IGNORED }
 
     val roundGuessedPoints: Int
         get() = roundPlayedWords

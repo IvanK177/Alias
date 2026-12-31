@@ -192,6 +192,7 @@ fun AliasNavGraph() {
                 uiState = uiState,
                 onStartRound = viewModel::startHotPotatoRound,
                 onWordOutcome = viewModel::markHotPotatoWord,
+                onToggleWord = viewModel::togglePlayedWord,
                 onAdvanceAfterExplosion = viewModel::advanceAfterHotPotatoExplosion,
                 onOpenGoldenMoments = {
                     navController.navigate(AliasRoutes.GOLDEN_MOMENTS_ROUND)

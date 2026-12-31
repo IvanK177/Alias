@@ -64,4 +64,19 @@ class MatchStatsCollectorTest {
         assertEquals("Панды", nominations.skipMaster!!.teamName)
         assertEquals(2, nominations.skipMaster!!.skipCount)
     }
+
+    @Test
+    fun `ignored outcome does not count as skip break streak or set killer word`() {
+        val collector = MatchStatsCollector()
+        collector.recordWordAttempt(1, "А", WordOutcome.GUESSED, 1000L)
+        collector.recordWordAttempt(1, "Случайное", WordOutcome.IGNORED, 30000L)
+        collector.recordWordAttempt(1, "Б", WordOutcome.GUESSED, 1000L)
+
+        val nominations = collector.buildNominations(teams)
+        assertNull(nominations.skipMaster)
+        assertNotNull(nominations.machineGun)
+        assertEquals(2, nominations.machineGun!!.streakCount)
+        assertEquals(1.0, nominations.machineGun!!.avgSecondsPerWord, 0.001)
+        assertEquals("А", nominations.killerWord?.word)
+    }
 }

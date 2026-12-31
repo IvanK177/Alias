@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -191,6 +192,13 @@ fun RoundReviewScreen(
                                 },
                                 color = SkipRed
                             )
+                            if (uiState.ignoredCount > 0) {
+                                MiniStat(
+                                    label = "Не учтено",
+                                    value = "${uiState.ignoredCount}",
+                                    color = TextMuted
+                                )
+                            }
                         }
                         if (uiState.roundPlayedWords.isNotEmpty()) {
                             Row(
@@ -204,7 +212,7 @@ fun RoundReviewScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Нажмите на слово, чтобы поменять статус",
+                                    text = "Нажмите на слово: Угадано → Пропуск → 0",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextMuted,
                                     textAlign = TextAlign.Center
@@ -265,15 +273,35 @@ fun RoundReviewScreen(
                     items = uiState.roundPlayedWords,
                     key = { index, item -> "${item.word.id}_$index" }
                 ) { index, played ->
-                    val isGuessed = played.outcome == WordOutcome.GUESSED
-                    val statusColor = if (isGuessed) GuessedGreen else SkipRed
+                    val statusColor = when (played.outcome) {
+                        WordOutcome.GUESSED -> GuessedGreen
+                        WordOutcome.SKIPPED -> SkipRed
+                        WordOutcome.IGNORED -> TextMuted
+                    }
+                    val statusIcon = when (played.outcome) {
+                        WordOutcome.GUESSED -> Icons.Rounded.CheckCircle
+                        WordOutcome.SKIPPED -> Icons.Rounded.Close
+                        WordOutcome.IGNORED -> Icons.Rounded.Remove
+                    }
                     val pointValue = uiState.wordPoints(played.word)
-                    val scoreLabel = if (isGuessed) {
-                        "+$pointValue"
-                    } else if (uiState.settings.skipPenalty > 0) {
-                        "−${uiState.settings.skipPenalty}"
+                    val scoreLabel = when (played.outcome) {
+                        WordOutcome.GUESSED -> "+$pointValue"
+                        WordOutcome.SKIPPED -> if (uiState.settings.skipPenalty > 0) {
+                            "−${uiState.settings.skipPenalty}"
+                        } else {
+                            "Пропуск"
+                        }
+                        WordOutcome.IGNORED -> "0"
+                    }
+                    val subtitleBase = if (uiState.settings.variablePointsEnabled) {
+                        "${played.word.category} • ${formatPoints(played.word.points)}"
                     } else {
-                        "0"
+                        played.word.category
+                    }
+                    val subtitle = if (played.isLastOnTimer) {
+                        "$subtitleBase • На таймере"
+                    } else {
+                        subtitleBase
                     }
 
                     Surface(
@@ -300,11 +328,7 @@ fun RoundReviewScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = if (isGuessed) {
-                                        Icons.Rounded.CheckCircle
-                                    } else {
-                                        Icons.Rounded.Close
-                                    },
+                                    imageVector = statusIcon,
                                     contentDescription = null,
                                     tint = statusColor,
                                     modifier = Modifier.size(18.dp)
@@ -315,14 +339,10 @@ fun RoundReviewScreen(
                                 Text(
                                     text = played.word.word,
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = TextPrimary
+                                    color = if (played.outcome == WordOutcome.IGNORED) TextSecondary else TextPrimary
                                 )
                                 Text(
-                                    text = if (uiState.settings.variablePointsEnabled) {
-                                        "${played.word.category} • ${formatPoints(played.word.points)}"
-                                    } else {
-                                        played.word.category
-                                    },
+                                    text = subtitle,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextMuted
                                 )

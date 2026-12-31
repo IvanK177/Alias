@@ -63,6 +63,7 @@ class GameViewModel(
     private val statsCollector = MatchStatsCollector()
     private var wordShownAtMillis: Long = 0L
     private var classicRoundStuckWord: Pair<String, Long>? = null
+    private var hotPotatoStuckWord: Triple<String, Long, Int>? = null
     private var nextTeamId = 3
     private var timerJob: Job? = null
     private var amplitudeJob: Job? = null
@@ -297,6 +298,7 @@ class GameViewModel(
         modifierDeck.clear()
         statsCollector.reset()
         classicRoundStuckWord = null
+        hotPotatoStuckWord = null
         refillModifierDeck()
 
         val firstModifier = if (state.settings.modifiersEnabled) drawNextModifier() else null
@@ -362,7 +364,8 @@ class GameViewModel(
                         it.copy(
                             remainingSeconds = 0,
                             isRoundActive = false,
-                            isRoundFinished = true
+                            isRoundFinished = true,
+                            roundPlayedWords = appendLastClassicWordIfPresent(it)
                         )
                     }
                     break
@@ -397,7 +400,10 @@ class GameViewModel(
         val updatedPlayed = state.roundPlayedWords + PlayedWord(
             word = word,
             outcome = outcome,
-            durationMillis = elapsed
+            durationMillis = elapsed,
+            teamId = state.currentTeam?.id,
+            teamName = state.currentTeam?.name,
+            isLastOnTimer = false
         )
         val newCurrent = state.nextWord ?: drawNextWord(state.settings.selectedCategories)
         val newNext = drawNextWord(state.settings.selectedCategories)
@@ -414,39 +420,89 @@ class GameViewModel(
     fun finishRoundEarly() {
         cancelTimer()
         val state = _uiState.value
-        if (state.isRoundActive) {
+        val updatedPlayed = if (state.isRoundActive) {
             recordClassicStuckWord()
             finalizeRoundRecording(
                 teamName = state.currentTeam?.name ?: "Команда",
                 gameMode = GameMode.CLASSIC,
                 stuckWord = state.currentWord
             )
+            appendLastClassicWordIfPresent(state)
+        } else {
+            state.roundPlayedWords
         }
         _uiState.update {
             it.copy(
                 isRoundActive = false,
-                isRoundFinished = true
+                isRoundFinished = true,
+                roundPlayedWords = updatedPlayed
             )
         }
+    }
+
+    private fun appendLastClassicWordIfPresent(state: GameUiState): List<PlayedWord> {
+        val current = state.currentWord ?: return state.roundPlayedWords
+        val elapsed = (timeProvider() - wordShownAtMillis).coerceAtLeast(0L)
+        return state.roundPlayedWords + PlayedWord(
+            word = current,
+            outcome = WordOutcome.IGNORED,
+            durationMillis = elapsed,
+            teamId = state.currentTeam?.id,
+            teamName = state.currentTeam?.name,
+            isLastOnTimer = true
+        )
     }
 
     fun togglePlayedWord(index: Int) {
         _uiState.update { state ->
             val list = state.roundPlayedWords
             if (index !in list.indices) return@update state
-            val updated = list.mapIndexed { i, item ->
-                if (i == index) {
-                    val toggled = if (item.outcome == WordOutcome.GUESSED) {
-                        WordOutcome.SKIPPED
-                    } else {
-                        WordOutcome.GUESSED
-                    }
-                    item.copy(outcome = toggled)
-                } else {
-                    item
-                }
+            val oldItem = list[index]
+            val toggled = when (oldItem.outcome) {
+                WordOutcome.GUESSED -> WordOutcome.SKIPPED
+                WordOutcome.SKIPPED -> WordOutcome.IGNORED
+                WordOutcome.IGNORED -> WordOutcome.GUESSED
             }
-            state.copy(roundPlayedWords = updated)
+            val updated = list.mapIndexed { i, item ->
+                if (i == index) item.copy(outcome = toggled) else item
+            }
+
+            if (state.gameMode == GameMode.HOT_POTATO) {
+                val oldPoints = if (oldItem.outcome == WordOutcome.GUESSED) 1 else 0
+                val newPoints = if (toggled == WordOutcome.GUESSED) 1 else 0
+                val delta = newPoints - oldPoints
+                val targetTeamId = oldItem.teamId
+                val updatedTeams = if (delta != 0 && targetTeamId != null) {
+                    state.teams.map { team ->
+                        if (team.id == targetTeamId) team.copy(score = team.score + delta) else team
+                    }
+                } else {
+                    state.teams
+                }
+                val updatedExploded = state.hotPotatoExplodedTeam?.let { exploded ->
+                    if (delta != 0 && exploded.id == targetTeamId) {
+                        exploded.copy(score = exploded.score + delta)
+                    } else {
+                        exploded
+                    }
+                }
+                val updatedSurvivor = state.hotPotatoRoundSurvivor?.let { survivor ->
+                    if (delta != 0 && survivor.id == targetTeamId) {
+                        survivor.copy(score = survivor.score + delta)
+                    } else {
+                        survivor
+                    }
+                }
+                state.copy(
+                    roundPlayedWords = updated,
+                    teams = updatedTeams,
+                    hotPotatoExplodedTeam = updatedExploded,
+                    hotPotatoRoundSurvivor = updatedSurvivor,
+                    hotPotatoRoundWordsGuessed = (state.hotPotatoRoundWordsGuessed + delta).coerceAtLeast(0)
+                )
+            } else {
+                state.copy(roundPlayedWords = updated)
+            }
         }
     }
 
@@ -533,6 +589,7 @@ class GameViewModel(
         )
         statsCollector.reset()
         classicRoundStuckWord = null
+        hotPotatoStuckWord = null
 
         _uiState.update {
             it.copy(
@@ -569,6 +626,7 @@ class GameViewModel(
         val firstWord = drawNextWord(state.settings.selectedCategories)
         val secondWord = drawNextWord(state.settings.selectedCategories)
         wordShownAtMillis = timeProvider()
+        hotPotatoStuckWord = null
 
         // Hidden random timer between 30 and 90 seconds inclusive
         val hiddenSeconds = random.nextInt(30, 91)
@@ -583,6 +641,7 @@ class GameViewModel(
                 hotPotatoLastPassedFrom = null,
                 isRoundActive = true,
                 isRoundFinished = false,
+                roundPlayedWords = emptyList(),
                 lastRoundMoments = emptyList()
             )
         }
@@ -637,11 +696,13 @@ class GameViewModel(
         recordWordSpanIfRecording(word.word, wordShownAtMillis, now)
         wordShownAtMillis = now
 
-        statsCollector.recordWordAttempt(
-            teamId = activeTeam.id,
-            word = word.word,
+        val playedWord = PlayedWord(
+            word = word,
             outcome = outcome,
-            durationMillis = elapsed
+            durationMillis = elapsed,
+            teamId = activeTeam.id,
+            teamName = activeTeam.name,
+            isLastOnTimer = false
         )
 
         soundEngine.play(
@@ -666,6 +727,7 @@ class GameViewModel(
                     currentTeamIndex = nextIndex,
                     currentWord = newCurrent,
                     nextWord = newNext,
+                    roundPlayedWords = it.roundPlayedWords + playedWord,
                     hotPotatoRoundWordsGuessed = it.hotPotatoRoundWordsGuessed + 1,
                     hotPotatoLastPassedFrom = activeTeam.name
                 )
@@ -675,7 +737,8 @@ class GameViewModel(
             _uiState.update {
                 it.copy(
                     currentWord = newCurrent,
-                    nextWord = newNext
+                    nextWord = newNext,
+                    roundPlayedWords = it.roundPlayedWords + playedWord
                 )
             }
         }
@@ -694,14 +757,20 @@ class GameViewModel(
             stuckWord = state.currentWord
         )
 
-        state.currentWord?.let { word ->
-            val stuckDuration = (timeProvider() - wordShownAtMillis).coerceAtLeast(0L)
-            statsCollector.recordStuckWord(
-                word = word.word,
-                durationMillis = stuckDuration,
-                teamId = activeTeam.id
-            )
+        val stuckDuration = (timeProvider() - wordShownAtMillis).coerceAtLeast(0L)
+        hotPotatoStuckWord = state.currentWord?.let { word ->
+            Triple(word.word, stuckDuration, activeTeam.id)
         }
+        val updatedPlayedWords = state.currentWord?.let { word ->
+            state.roundPlayedWords + PlayedWord(
+                word = word,
+                outcome = WordOutcome.IGNORED,
+                durationMillis = stuckDuration,
+                teamId = activeTeam.id,
+                teamName = activeTeam.name,
+                isLastOnTimer = true
+            )
+        } ?: state.roundPlayedWords
 
         val penalty = state.settings.hotPotatoPenalty
         if (penalty == HotPotatoPenalty.ELIMINATION) {
@@ -720,6 +789,7 @@ class GameViewModel(
             _uiState.update {
                 it.copy(
                     teams = updatedTeams,
+                    roundPlayedWords = updatedPlayedWords,
                     hotPotatoEliminatedTeamIds = updatedEliminated,
                     hotPotatoExplodedTeam = activeTeam,
                     hotPotatoRoundSurvivor = roundSurvivor,
@@ -735,6 +805,7 @@ class GameViewModel(
             _uiState.update {
                 it.copy(
                     teams = updatedTeams,
+                    roundPlayedWords = updatedPlayedWords,
                     hotPotatoExplodedTeam = updatedTeam,
                     hotPotatoRoundSurvivor = null,
                     hotPotatoPhase = HotPotatoPhase.EXPLODED,
@@ -747,6 +818,25 @@ class GameViewModel(
     fun advanceAfterHotPotatoExplosion() {
         val state = _uiState.value
         if (state.hotPotatoPhase != HotPotatoPhase.EXPLODED) return
+
+        // Commit final reviewed word outcomes into match statistics
+        state.roundPlayedWords.forEach { played ->
+            val teamId = played.teamId ?: return@forEach
+            statsCollector.recordWordAttempt(
+                teamId = teamId,
+                word = played.word.word,
+                outcome = played.outcome,
+                durationMillis = played.durationMillis
+            )
+        }
+        hotPotatoStuckWord?.let { (word, duration, teamId) ->
+            statsCollector.recordStuckWord(
+                word = word,
+                durationMillis = duration,
+                teamId = teamId
+            )
+        }
+        hotPotatoStuckWord = null
 
         val aliveCount = state.teams.count { it.id !in state.hotPotatoEliminatedTeamIds }
         if (state.settings.hotPotatoPenalty == HotPotatoPenalty.ELIMINATION && aliveCount > 1) {
@@ -770,6 +860,7 @@ class GameViewModel(
                     hotPotatoRoundWordsGuessed = 0,
                     hotPotatoLastPassedFrom = null,
                     hotPotatoPhase = HotPotatoPhase.READY,
+                    roundPlayedWords = emptyList(),
                     currentWord = null,
                     nextWord = null,
                     isRoundActive = false
@@ -783,6 +874,7 @@ class GameViewModel(
                     winnerTeam = winner,
                     matchNominations = nominations,
                     isRoundActive = false,
+                    roundPlayedWords = emptyList(),
                     currentWord = null,
                     nextWord = null
                 )
@@ -796,6 +888,7 @@ class GameViewModel(
         cancelTimer()
         stopAndCancelRecording()
         classicRoundStuckWord = null
+        hotPotatoStuckWord = null
         _uiState.update {
             it.copy(
                 isRoundActive = false,

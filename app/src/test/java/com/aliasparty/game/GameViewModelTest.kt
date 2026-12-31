@@ -111,19 +111,110 @@ class GameViewModelTest {
 
         assertTrue(vm.uiState.value.isRoundFinished)
         assertEquals(word.points, vm.uiState.value.roundDelta)
+        assertEquals(2, vm.uiState.value.roundPlayedWords.size)
+        assertEquals(1, vm.uiState.value.ignoredCount)
 
         vm.togglePlayedWord(0)
         assertEquals(-1, vm.uiState.value.roundDelta)
         assertEquals(0, vm.uiState.value.projectedCurrentTeamScore)
 
         vm.togglePlayedWord(0)
+        assertEquals(0, vm.uiState.value.roundDelta)
+        assertEquals(WordOutcome.IGNORED, vm.uiState.value.roundPlayedWords[0].outcome)
+        assertEquals(2, vm.uiState.value.ignoredCount)
+
+        vm.togglePlayedWord(0)
         assertEquals(word.points, vm.uiState.value.roundDelta)
+        assertEquals(1, vm.uiState.value.ignoredCount)
         vm.confirmRoundResults()
 
         assertEquals(word.points, vm.uiState.value.teams[0].score)
         assertEquals(1, vm.uiState.value.currentTeamIndex)
         assertEquals(2, vm.uiState.value.roundNumber)
         assertNull(vm.uiState.value.winnerTeam)
+    }
+
+    @Test
+    fun `classic buzzer word is captured as ignored and can be toggled to guessed`() {
+        val vm = GameViewModel(fakeRepo, tickMillis = 1000L, random = Random(12), timeProvider = { fakeClockMillis })
+        vm.setVariablePointsEnabled(true)
+        vm.setSkipPenalty(1)
+        vm.setTargetScore(20)
+        vm.startNewMatch()
+        vm.startRound()
+
+        val buzzerWord = vm.uiState.value.currentWord!!
+        fakeClockMillis += 4000L
+        vm.finishRoundEarly()
+
+        val played = vm.uiState.value.roundPlayedWords
+        assertEquals(1, played.size)
+        assertEquals(buzzerWord.id, played[0].word.id)
+        assertEquals(WordOutcome.IGNORED, played[0].outcome)
+        assertTrue(played[0].isLastOnTimer)
+        assertEquals(0, vm.uiState.value.roundDelta)
+        assertEquals(1, vm.uiState.value.ignoredCount)
+
+        // Single tap flips IGNORED -> GUESSED and counts its points
+        vm.togglePlayedWord(0)
+        assertEquals(WordOutcome.GUESSED, vm.uiState.value.roundPlayedWords[0].outcome)
+        assertEquals(buzzerWord.points, vm.uiState.value.roundDelta)
+        assertEquals(0, vm.uiState.value.ignoredCount)
+    }
+
+    @Test
+    fun `hot potato explosion captures played words and allows review score recalculation`() = runTest(dispatcher) {
+        val vm = GameViewModel(fakeRepo, tickMillis = 1000L, random = Random(99), timeProvider = { fakeClockMillis })
+        vm.setHotPotatoRounds(1)
+        vm.setHotPotatoPenalty(HotPotatoPenalty.NONE)
+        vm.startHotPotatoMatch()
+        vm.startHotPotatoRound()
+
+        // Team 0 guesses -> +1, passes to Team 1
+        fakeClockMillis += 1500L
+        vm.markHotPotatoWord(WordOutcome.GUESSED)
+        // Team 1 skips -> stays with Team 1
+        fakeClockMillis += 1000L
+        vm.markHotPotatoWord(WordOutcome.SKIPPED)
+        val explosionWord = vm.uiState.value.currentWord!!
+
+        fakeClockMillis += 2000L
+        advanceTimeBy(95_000L)
+        runCurrent()
+
+        assertEquals(HotPotatoPhase.EXPLODED, vm.uiState.value.hotPotatoPhase)
+        val words = vm.uiState.value.roundPlayedWords
+        assertEquals(3, words.size)
+        assertEquals(WordOutcome.GUESSED, words[0].outcome)
+        assertEquals(WordOutcome.SKIPPED, words[1].outcome)
+        assertEquals(WordOutcome.IGNORED, words[2].outcome)
+        assertTrue(words[2].isLastOnTimer)
+        assertEquals(explosionWord.id, words[2].word.id)
+        assertEquals(1, vm.uiState.value.teams[0].score)
+        assertEquals(0, vm.uiState.value.teams[1].score)
+
+        // Undo team 0's accidental guess: GUESSED -> SKIPPED -> IGNORED (removes +1, avoids skipMaster)
+        vm.togglePlayedWord(0)
+        assertEquals(WordOutcome.SKIPPED, vm.uiState.value.roundPlayedWords[0].outcome)
+        assertEquals(0, vm.uiState.value.teams[0].score)
+        vm.togglePlayedWord(0)
+        assertEquals(WordOutcome.IGNORED, vm.uiState.value.roundPlayedWords[0].outcome)
+        assertEquals(0, vm.uiState.value.teams[0].score)
+
+        // Team 1's skipped word -> IGNORED (so zero skips total)
+        vm.togglePlayedWord(1)
+        assertEquals(WordOutcome.IGNORED, vm.uiState.value.roundPlayedWords[1].outcome)
+
+        // Credit explosion word to team 1: IGNORED -> GUESSED (+1)
+        vm.togglePlayedWord(2)
+        assertEquals(WordOutcome.GUESSED, vm.uiState.value.roundPlayedWords[2].outcome)
+        assertEquals(1, vm.uiState.value.teams[1].score)
+        assertEquals(1, vm.uiState.value.hotPotatoExplodedTeam?.score)
+
+        vm.advanceAfterHotPotatoExplosion()
+        assertNotNull(vm.uiState.value.winnerTeam)
+        assertEquals(vm.uiState.value.teams[1].id, vm.uiState.value.winnerTeam!!.id)
+        assertNull(vm.uiState.value.matchNominations.skipMaster)
     }
 
     @Test

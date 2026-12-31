@@ -32,6 +32,7 @@ class MatchStatsCollector {
         outcome: WordOutcome,
         durationMillis: Long
     ) {
+        if (outcome == WordOutcome.IGNORED) return
         val safeDuration = durationMillis.coerceAtLeast(0L)
         updateKillerWord(word, safeDuration)
 
@@ -60,6 +61,8 @@ class MatchStatsCollector {
                 stats.activeStreakCount = 0
                 stats.activeStreakDurationMillis = 0L
             }
+
+            WordOutcome.IGNORED -> Unit
         }
     }
 
