@@ -303,12 +303,12 @@ fun RoundReviewScreen(
                         WordOutcome.IGNORED -> "0"
                     }
                     val subtitleBase = if (uiState.settings.variablePointsEnabled) {
-                        "${played.word.category} • ${formatPoints(played.word.points)}"
+                        "${played.word.category}  ${formatPoints(played.word.points)}"
                     } else {
                         played.word.category
                     }
                     val subtitle = if (played.isLastOnTimer) {
-                        "$subtitleBase • На таймере"
+                        "$subtitleBase  На таймере"
                     } else {
                         subtitleBase
                     }

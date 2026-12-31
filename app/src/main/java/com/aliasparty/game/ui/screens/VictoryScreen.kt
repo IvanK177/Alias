@@ -138,7 +138,7 @@ fun VictoryScreen(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Победа • ${formatPoints(winner?.score ?: 0)}",
+                    text = "Победа  ${formatPoints(winner?.score ?: 0)}",
                     style = MaterialTheme.typography.titleMedium,
                     color = AccentPrimaryLight
                 )
@@ -254,7 +254,7 @@ fun VictoryScreen(
                         winner = machineGun?.teamName ?: "Нет данных",
                         detail = if (machineGun != null) {
                             val avgMs = (machineGun.avgSecondsPerWord * 1000.0).toLong()
-                            "${formatWordsCount(machineGun.streakCount)} подряд • ${formatSecondsDecimal(avgMs)}/слово"
+                            "${formatWordsCount(machineGun.streakCount)} подряд  ${formatSecondsDecimal(avgMs)}/слово"
                         } else {
                             "Не было серии угадываний"
                         }

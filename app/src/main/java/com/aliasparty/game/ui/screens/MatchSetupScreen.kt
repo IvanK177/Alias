@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,12 +46,19 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.MatchSettings
@@ -279,11 +288,8 @@ fun MatchSetupScreen(
                         formatLabel = { "$it сек" },
                         onSelect = onSelectDuration
                     )
-                    OptionRow(
-                        label = "Целевые очки для победы",
-                        options = MatchSettings.TARGET_SCORE_OPTIONS,
+                    TargetScoreSelector(
                         selectedValue = settings.targetScore,
-                        formatLabel = { "$it" },
                         onSelect = onSelectTargetScore
                     )
                     OptionRow(
@@ -375,6 +381,152 @@ private fun SetupSectionCard(
                 )
             }
             content()
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TargetScoreSelector(
+    selectedValue: Int,
+    onSelect: (Int) -> Unit
+) {
+    var rawText by remember { mutableStateOf(selectedValue.toString()) }
+
+    LaunchedEffect(selectedValue) {
+        if (rawText.toIntOrNull() != selectedValue) {
+            rawText = selectedValue.toString()
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "Целевые очки для победы",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            MatchSettings.TARGET_SCORE_OPTIONS.forEach { option ->
+                val selected = option == selectedValue
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (selected) AccentPrimary else PartySurfaceElevated,
+                    modifier = Modifier
+                        .wrapContentHeight()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onSelect(option) }
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = AccentOnPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Text(
+                            text = "$option",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = if (selected) AccentOnPrimary else TextSecondary
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            IconButton(
+                onClick = {
+                    val next = if (selectedValue > 5) {
+                        (selectedValue - 5).coerceAtLeast(MatchSettings.MIN_TARGET_SCORE)
+                    } else {
+                        (selectedValue - 1).coerceAtLeast(MatchSettings.MIN_TARGET_SCORE)
+                    }
+                    onSelect(next)
+                },
+                enabled = selectedValue > MatchSettings.MIN_TARGET_SCORE,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PartySurfaceElevated)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Remove,
+                    contentDescription = "Уменьшить целевые очки",
+                    tint = if (selectedValue > MatchSettings.MIN_TARGET_SCORE) TextPrimary else TextMuted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            OutlinedTextField(
+                value = rawText,
+                onValueChange = { input ->
+                    val filtered = input.filter(Char::isDigit).take(3)
+                    rawText = filtered
+                    val parsed = filtered.toIntOrNull()
+                    if (parsed != null && parsed > 0) {
+                        onSelect(parsed.coerceIn(MatchSettings.MIN_TARGET_SCORE, MatchSettings.MAX_TARGET_SCORE))
+                    }
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                textStyle = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                ),
+                placeholder = {
+                    Text(
+                        text = "Своё значение (1–500)",
+                        color = TextMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = AccentPrimary,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = PartySurfaceElevated,
+                    unfocusedContainerColor = PartySurfaceElevated,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary,
+                    cursorColor = AccentPrimary
+                ),
+                modifier = Modifier.weight(1f)
+            )
+
+            IconButton(
+                onClick = {
+                    val next = (selectedValue + 5).coerceAtMost(MatchSettings.MAX_TARGET_SCORE)
+                    onSelect(next)
+                },
+                enabled = selectedValue < MatchSettings.MAX_TARGET_SCORE,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PartySurfaceElevated)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = "Увеличить целевые очки",
+                    tint = if (selectedValue < MatchSettings.MAX_TARGET_SCORE) TextPrimary else TextMuted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }

@@ -111,6 +111,8 @@ data class MatchSettings(
     companion object {
         const val MIN_TEAMS = 2
         const val MAX_TEAMS = 16
+        const val MIN_TARGET_SCORE = 1
+        const val MAX_TARGET_SCORE = 500
 
         val DURATION_OPTIONS = listOf(30, 45, 60, 90)
         val TARGET_SCORE_OPTIONS = listOf(20, 30, 40, 50, 75)

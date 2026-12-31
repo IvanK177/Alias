@@ -10,6 +10,7 @@ import com.aliasparty.game.data.model.HotPotatoPenalty
 import com.aliasparty.game.data.model.HotPotatoPhase
 import com.aliasparty.game.data.model.MatchHistoryEntry
 import com.aliasparty.game.data.model.MatchHistoryTeam
+import com.aliasparty.game.data.model.MatchSettings
 import com.aliasparty.game.data.model.RoundModifier
 import com.aliasparty.game.data.model.SoundPack
 import com.aliasparty.game.data.model.WordItem
@@ -17,6 +18,7 @@ import com.aliasparty.game.data.model.WordOutcome
 import com.aliasparty.game.data.model.formatCardsCount
 import com.aliasparty.game.data.model.formatMatchesCount
 import com.aliasparty.game.data.model.formatPoints
+import com.aliasparty.game.data.model.formatRoundsCount
 import com.aliasparty.game.data.model.formatSecondsDecimal
 import com.aliasparty.game.data.model.formatWordsCount
 import com.aliasparty.game.data.repository.GameDataRepository
@@ -631,6 +633,25 @@ class GameViewModelTest {
         assertEquals("5 матчей", formatMatchesCount(5))
         assertEquals("11 матчей", formatMatchesCount(11))
         assertEquals("21 матч", formatMatchesCount(21))
+    }
+
+    @Test
+    fun `custom target score clamps within valid bounds and rounds format properly`() {
+        val vm = GameViewModel(fakeRepo, tickMillis = 1000L, random = Random(1), timeProvider = { fakeClockMillis })
+        vm.setTargetScore(85)
+        assertEquals(85, vm.uiState.value.settings.targetScore)
+
+        vm.setTargetScore(0)
+        assertEquals(MatchSettings.MIN_TARGET_SCORE, vm.uiState.value.settings.targetScore)
+
+        vm.setTargetScore(9999)
+        assertEquals(MatchSettings.MAX_TARGET_SCORE, vm.uiState.value.settings.targetScore)
+
+        assertEquals("1 раунд", formatRoundsCount(1))
+        assertEquals("2 раунда", formatRoundsCount(2))
+        assertEquals("5 раундов", formatRoundsCount(5))
+        assertEquals("11 раундов", formatRoundsCount(11))
+        assertEquals("21 раунд", formatRoundsCount(21))
     }
 
     @Test

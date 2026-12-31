@@ -62,6 +62,7 @@ import com.aliasparty.game.data.model.formatCardsCount
 import com.aliasparty.game.data.model.formatMatchDate
 import com.aliasparty.game.data.model.formatMatchesCount
 import com.aliasparty.game.data.model.formatPoints
+import com.aliasparty.game.data.model.formatRoundsCount
 import com.aliasparty.game.data.model.formatSecondsDecimal
 import com.aliasparty.game.data.model.formatWordsCount
 import com.aliasparty.game.ui.theme.AccentPrimary
@@ -330,7 +331,7 @@ private fun MatchHistoryCard(
                         color = TextPrimary
                     )
                     Text(
-                        text = "${formatPoints(entry.winnerScore)} • ${entry.totalRounds} раунд.",
+                        text = "${formatPoints(entry.winnerScore)}  ${formatRoundsCount(entry.totalRounds)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -367,7 +368,7 @@ private fun MatchHistoryCard(
                                         .background(teamColor(team.colorIndex))
                                 )
                                 Text(
-                                    text = "${team.name} · ${team.score}",
+                                    text = "${team.name} ${team.score}",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = TextSecondary
                                 )
@@ -513,7 +514,7 @@ private fun HistoryNominationsBlock(nominations: MatchHistoryNominations) {
             val parts = buildList {
                 nominations.machineGunStreak?.let { add(formatWordsCount(it)) }
                 nominations.machineGunAvgSeconds?.let {
-                    add("${formatSecondsDecimal((it * 1000.0).toLong())}/сл.")
+                    add("${formatSecondsDecimal((it * 1000.0).toLong())}/слово")
                 }
             }
             HistoryNominationRow(

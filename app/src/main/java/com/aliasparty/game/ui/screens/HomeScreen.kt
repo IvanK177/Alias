@@ -201,7 +201,7 @@ fun HomeScreen(
                 // Quiet offline stats subtitle
                 if (uiState.isDataLoaded) {
                     Text(
-                        text = "${uiState.totalWordsCount} слов • ${GameCategories.ALL.size} колод • ${uiState.totalModifiersCount} правил • офлайн",
+                        text = "${uiState.totalWordsCount} слов  ${GameCategories.ALL.size} колод  ${uiState.totalModifiersCount} правил  офлайн",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted
                     )

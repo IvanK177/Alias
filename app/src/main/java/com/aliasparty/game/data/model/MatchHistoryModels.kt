@@ -41,7 +41,7 @@ data class MatchHistoryEntry(
 )
 
 fun formatMatchDate(epochMillis: Long): String {
-    val formatter = SimpleDateFormat("dd.MM.yyyy • HH:mm", Locale.getDefault())
+    val formatter = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
     return formatter.format(Date(epochMillis))
 }
 
@@ -54,6 +54,19 @@ fun formatMatchesCount(count: Int): String {
         mod10 == 1 -> "матч"
         mod10 in 2..4 -> "матча"
         else -> "матчей"
+    }
+    return "$count $suffix"
+}
+
+fun formatRoundsCount(count: Int): String {
+    val absValue = kotlin.math.abs(count)
+    val mod10 = absValue % 10
+    val mod100 = absValue % 100
+    val suffix = when {
+        mod100 in 11..14 -> "раундов"
+        mod10 == 1 -> "раунд"
+        mod10 in 2..4 -> "раунда"
+        else -> "раундов"
     }
     return "$count $suffix"
 }

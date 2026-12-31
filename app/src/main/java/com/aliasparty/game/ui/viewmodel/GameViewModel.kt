@@ -264,8 +264,9 @@ class GameViewModel(
     }
 
     fun setTargetScore(score: Int) {
+        val clamped = score.coerceIn(MatchSettings.MIN_TARGET_SCORE, MatchSettings.MAX_TARGET_SCORE)
         _uiState.update { state ->
-            state.copy(settings = state.settings.copy(targetScore = score))
+            state.copy(settings = state.settings.copy(targetScore = clamped))
         }
     }
 

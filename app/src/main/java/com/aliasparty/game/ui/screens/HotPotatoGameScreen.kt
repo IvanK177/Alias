@@ -998,7 +998,7 @@ private fun HotPotatoRoundWordsCard(
                         append(played.word.category)
                     }
                     if (played.isLastOnTimer) {
-                        append(" • На взрыве")
+                        append(" На взрыве")
                     }
                 }
 

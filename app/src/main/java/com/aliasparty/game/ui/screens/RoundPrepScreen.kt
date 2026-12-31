@@ -126,7 +126,7 @@ fun RoundPrepScreen(
                     color = PartySurface
                 ) {
                     Text(
-                        text = "Раунд ${uiState.roundNumber} • до ${uiState.settings.targetScore}",
+                        text = "Раунд ${uiState.roundNumber} до ${uiState.settings.targetScore}",
                         style = MaterialTheme.typography.labelLarge,
                         color = TextSecondary,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
@@ -287,7 +287,7 @@ fun RoundPrepScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "${uiState.settings.roundDurationSeconds} сек • передайте телефон ведущему",
+                            text = "${uiState.settings.roundDurationSeconds} сек  передайте телефон ведущему",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,
                             textAlign = TextAlign.Center
