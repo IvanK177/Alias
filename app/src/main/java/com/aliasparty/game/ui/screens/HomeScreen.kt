@@ -9,16 +9,21 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Whatshot
@@ -47,9 +52,12 @@ import androidx.compose.ui.unit.sp
 import com.aliasparty.game.data.model.GameCategories
 import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.SoundPack
+import com.aliasparty.game.data.model.formatMatchesCount
 import com.aliasparty.game.ui.components.SoundPackBadge
 import com.aliasparty.game.ui.theme.AccentOnPrimary
 import com.aliasparty.game.ui.theme.AccentPrimary
+import com.aliasparty.game.ui.theme.AccentPrimaryLight
+import com.aliasparty.game.ui.theme.AdaptiveScreenContent
 import com.aliasparty.game.ui.theme.PartyBackground
 import com.aliasparty.game.ui.theme.PartyCoral
 import com.aliasparty.game.ui.theme.PartySurface
@@ -58,14 +66,17 @@ import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
+import com.aliasparty.game.ui.theme.rememberAdaptiveMetrics
 
 @Composable
 fun HomeScreen(
     uiState: GameUiState,
     onClassicSelected: () -> Unit,
     onHotPotatoSelected: () -> Unit,
+    onOpenHistory: () -> Unit,
     onSelectSoundPack: (SoundPack) -> Unit
 ) {
+    val metrics = rememberAdaptiveMetrics()
     var showRulesDialog by remember { mutableStateOf(false) }
 
     if (showRulesDialog) {
@@ -117,125 +128,192 @@ fun HomeScreen(
         )
     }
 
-    Scaffold(containerColor = PartyBackground) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(PartyBackground)
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Compact header: logo + title + help '?' + sound pack badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+    Scaffold(
+        containerColor = PartyBackground,
+        contentWindowInsets = WindowInsets.safeDrawing
+    ) { innerPadding ->
+        AdaptiveScreenContent(modifier = Modifier.padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(PartyBackground)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = metrics.horizontalPadding, vertical = if (metrics.isCompactHeight) 14.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(AccentPrimary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Style,
-                        contentDescription = null,
-                        tint = AccentOnPrimary,
-                        modifier = Modifier.size(24.dp)
-                    )
+                if (!metrics.isCompactHeight) {
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
 
-                Text(
-                    text = "Алиас+",
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 0.2.sp
-                    ),
-                    color = TextPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-
-                IconButton(
-                    onClick = { showRulesDialog = true },
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(PartySurface)
+                // Compact header: logo + title + help '?' + sound pack badge
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (metrics.isCompactWidth) 8.dp else 10.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
-                        contentDescription = "Как играть",
-                        tint = TextSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                    Box(
+                        modifier = Modifier
+                            .size(if (metrics.isCompactWidth) 38.dp else 42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(AccentPrimary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Style,
+                            contentDescription = null,
+                            tint = AccentOnPrimary,
+                            modifier = Modifier.size(if (metrics.isCompactWidth) 20.dp else 24.dp)
+                        )
+                    }
 
-                SoundPackBadge(
-                    selectedPack = uiState.settings.soundPack,
-                    onSelectPack = onSelectSoundPack
-                )
-            }
-
-            // Quiet offline stats subtitle
-            if (uiState.isDataLoaded) {
-                Text(
-                    text = "${uiState.totalWordsCount} слов • ${GameCategories.ALL.size} колод • ${uiState.totalModifiersCount} правил • офлайн",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextMuted
-                )
-            } else if (uiState.dataError != null) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = SkipRed.copy(alpha = 0.16f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
                     Text(
-                        text = "Ошибка загрузки базы: ${uiState.dataError}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SkipRed,
-                        modifier = Modifier.padding(16.dp)
+                        text = "Алиас+",
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontSize = if (metrics.isCompactWidth) 21.sp else 24.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 0.2.sp
+                        ),
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    IconButton(
+                        onClick = { showRulesDialog = true },
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(PartySurface)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                            contentDescription = "Как играть",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    SoundPackBadge(
+                        selectedPack = uiState.settings.soundPack,
+                        onSelectPack = onSelectSoundPack
                     )
                 }
+
+                // Quiet offline stats subtitle
+                if (uiState.isDataLoaded) {
+                    Text(
+                        text = "${uiState.totalWordsCount} слов • ${GameCategories.ALL.size} колод • ${uiState.totalModifiersCount} правил • офлайн",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted
+                    )
+                } else if (uiState.dataError != null) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SkipRed.copy(alpha = 0.16f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Ошибка загрузки базы: ${uiState.dataError}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SkipRed,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                }
+
+                if (!metrics.isCompactHeight) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+
+                Text(
+                    text = "Режимы игры",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextSecondary
+                )
+
+                // Active mode: Классика+ (timer icon so it doesn't duplicate app logo)
+                ModeCard(
+                    icon = Icons.Rounded.Timer,
+                    iconContainerColor = AccentPrimary,
+                    iconTint = AccentOnPrimary,
+                    title = "Классика+",
+                    description = "Команды или игроки, таймер, свайпы карточек, режим «Табу», цена слов и случайные правила раунда.",
+                    tags = listOf("Табу", "Модификаторы", "1–3 балла"),
+                    enabled = uiState.isDataLoaded,
+                    cardPadding = metrics.cardPadding,
+                    onClick = onClassicSelected
+                )
+
+                // Active mode: Горячая картошка
+                ModeCard(
+                    icon = Icons.Rounded.Whatshot,
+                    iconContainerColor = PartyCoral,
+                    iconTint = Color.White,
+                    title = "Горячая картошка",
+                    description = "Скрытый таймер от 30 до 90 секунд. Объясняй слово и передавай телефон дальше по кругу.",
+                    tags = listOf("Скрытый таймер", "30–90 сек", "По кругу"),
+                    enabled = uiState.isDataLoaded,
+                    cardPadding = metrics.cardPadding,
+                    onClick = onHotPotatoSelected
+                )
+
+                // Compact Match History entry card
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = PartySurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(onClick = onOpenHistory)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = metrics.cardPadding, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(PartySurfaceElevated),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.History,
+                                contentDescription = null,
+                                tint = AccentPrimaryLight,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "История игр",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = if (uiState.matchHistory.isEmpty()) {
+                                    "Результаты и номинации матчей"
+                                } else {
+                                    formatMatchesCount(uiState.matchHistory.size)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = "Открыть историю игр",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = "Режимы игры",
-                style = MaterialTheme.typography.titleLarge,
-                color = TextSecondary
-            )
-
-            // Active mode: Классика+ (timer icon so it doesn't duplicate app logo)
-            ModeCard(
-                icon = Icons.Rounded.Timer,
-                iconContainerColor = AccentPrimary,
-                iconTint = AccentOnPrimary,
-                title = "Классика+",
-                description = "Команды, таймер, свайпы карточек, режим «Табу», цена слов и случайные правила раунда.",
-                tags = listOf("Табу", "Модификаторы", "1–3 балла"),
-                enabled = uiState.isDataLoaded,
-                onClick = onClassicSelected
-            )
-
-            // Active mode: Горячая картошка
-            ModeCard(
-                icon = Icons.Rounded.Whatshot,
-                iconContainerColor = PartyCoral,
-                iconTint = Color.White,
-                title = "Горячая картошка",
-                description = "Скрытый таймер от 30 до 90 секунд. Объясняй слово и передавай телефон дальше по кругу.",
-                tags = listOf("Скрытый таймер", "30–90 сек", "По кругу"),
-                enabled = uiState.isDataLoaded,
-                onClick = onHotPotatoSelected
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
         }
     }
 }
@@ -266,6 +344,7 @@ private fun ModeCard(
     description: String,
     tags: List<String>,
     enabled: Boolean,
+    cardPadding: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit
 ) {
     Surface(
@@ -278,8 +357,8 @@ private fun ModeCard(
             .clickable(enabled = enabled, onClick = onClick)
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(cardPadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

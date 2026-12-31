@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +53,7 @@ import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.ui.theme.AccentOnPrimary
 import com.aliasparty.game.ui.theme.AccentPrimary
 import com.aliasparty.game.ui.theme.AccentPrimaryLight
+import com.aliasparty.game.ui.theme.AdaptiveScreenContent
 import com.aliasparty.game.ui.theme.PartyBackground
 import com.aliasparty.game.ui.theme.PartySurface
 import com.aliasparty.game.ui.theme.PartySurfaceElevated
@@ -58,7 +61,10 @@ import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
+import com.aliasparty.game.ui.theme.bottomBarSafePadding
+import com.aliasparty.game.ui.theme.rememberAdaptiveMetrics
 import com.aliasparty.game.ui.theme.teamColor
+import com.aliasparty.game.ui.theme.topBarSafePadding
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,6 +73,7 @@ fun RoundPrepScreen(
     onStartRound: () -> Unit,
     onExitMatch: () -> Unit
 ) {
+    val metrics = rememberAdaptiveMetrics()
     var showExitDialog by remember { mutableStateOf(false) }
     val activeTeam = uiState.currentTeam
     val activeColor = teamColor(activeTeam?.colorIndex ?: 0)
@@ -104,11 +111,13 @@ fun RoundPrepScreen(
 
     Scaffold(
         containerColor = PartyBackground,
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .topBarSafePadding()
+                    .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -143,7 +152,9 @@ fun RoundPrepScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .bottomBarSafePadding()
+                        .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Button(
                         onClick = onStartRound,
@@ -154,7 +165,7 @@ fun RoundPrepScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .height(metrics.buttonHeight)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
@@ -171,15 +182,15 @@ fun RoundPrepScreen(
             }
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        AdaptiveScreenContent(modifier = Modifier.padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = metrics.horizontalPadding, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
+            ) {
             // Compact live scoreboard (border ONLY on active team chip)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -359,6 +370,7 @@ fun RoundPrepScreen(
                         "Штраф за пропуск: −${uiState.settings.skipPenalty}"
                     }
                 )
+            }
             }
         }
     }

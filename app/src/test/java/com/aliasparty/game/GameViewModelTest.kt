@@ -8,15 +8,19 @@ import com.aliasparty.game.data.model.GameCategories
 import com.aliasparty.game.data.model.GameDatabase
 import com.aliasparty.game.data.model.HotPotatoPenalty
 import com.aliasparty.game.data.model.HotPotatoPhase
+import com.aliasparty.game.data.model.MatchHistoryEntry
+import com.aliasparty.game.data.model.MatchHistoryTeam
 import com.aliasparty.game.data.model.RoundModifier
 import com.aliasparty.game.data.model.SoundPack
 import com.aliasparty.game.data.model.WordItem
 import com.aliasparty.game.data.model.WordOutcome
 import com.aliasparty.game.data.model.formatCardsCount
+import com.aliasparty.game.data.model.formatMatchesCount
 import com.aliasparty.game.data.model.formatPoints
 import com.aliasparty.game.data.model.formatSecondsDecimal
 import com.aliasparty.game.data.model.formatWordsCount
 import com.aliasparty.game.data.repository.GameDataRepository
+import com.aliasparty.game.data.repository.InMemoryMatchHistoryRepository
 import com.aliasparty.game.ui.viewmodel.GameViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -532,6 +536,101 @@ class GameViewModelTest {
         runCurrent()
         assertTrue(vm.uiState.value.isDataLoaded)
         assertEquals(4, vm.uiState.value.totalWordsCount)
+    }
+
+    @Test
+    fun `participants support up to 16 players with sequential default names and unique colors`() {
+        val vm = GameViewModel(fakeRepo, tickMillis = 1000L, random = Random(1), timeProvider = { fakeClockMillis })
+        assertEquals(listOf("Игрок 1", "Игрок 2"), vm.uiState.value.settings.teams.map { it.name })
+
+        repeat(20) { vm.addTeam() }
+
+        val teams = vm.uiState.value.settings.teams
+        assertEquals(16, teams.size)
+        assertEquals((1..16).map { "Игрок $it" }, teams.map { it.name })
+        assertEquals(16, teams.map { it.colorIndex }.toSet().size)
+
+        val player2Id = teams.first { it.name == "Игрок 2" }.id
+        vm.removeTeam(player2Id)
+        assertEquals(15, vm.uiState.value.settings.teams.size)
+
+        vm.addTeam()
+        val updatedNames = vm.uiState.value.settings.teams.map { it.name }
+        assertEquals(16, updatedNames.size)
+        assertTrue("Игрок 2" in updatedNames)
+        assertEquals(16, updatedNames.toSet().size)
+    }
+
+    @Test
+    fun `match history records classic and hot potato wins, persists, deletes, and clears`() = runTest(dispatcher) {
+        val existing = MatchHistoryEntry(
+            id = "old_1",
+            playedAtMillis = 500L,
+            gameMode = "CLASSIC",
+            winnerName = "Архивный победитель",
+            winnerScore = 30,
+            totalRounds = 4,
+            teams = listOf(MatchHistoryTeam("Архивный победитель", 30, 0)),
+            selectedCategories = listOf(GameCategories.LIFE)
+        )
+        val historyRepo = InMemoryMatchHistoryRepository(listOf(existing))
+        val vm = GameViewModel(
+            repository = fakeRepo,
+            tickMillis = 1000L,
+            random = Random(42),
+            timeProvider = { fakeClockMillis },
+            historyRepository = historyRepo
+        )
+        assertEquals(1, vm.uiState.value.matchHistory.size)
+        assertEquals("old_1", vm.uiState.value.matchHistory.first().id)
+
+        // Win a Classic+ match
+        vm.setTargetScore(1)
+        vm.setVariablePointsEnabled(false)
+        vm.startNewMatch()
+        vm.startRound()
+        fakeClockMillis += 2000L
+        vm.markCurrentWord(WordOutcome.GUESSED)
+        vm.finishRoundEarly()
+        vm.confirmRoundResults()
+
+        assertEquals(2, vm.uiState.value.matchHistory.size)
+        assertEquals(2, historyRepo.loadHistory().size)
+        val classicEntry = vm.uiState.value.matchHistory.first()
+        assertEquals("CLASSIC", classicEntry.gameMode)
+        assertEquals(1, classicEntry.winnerScore)
+        assertNotNull(classicEntry.nominations.killerWord)
+
+        // Win a Hot Potato match
+        fakeClockMillis += 5000L
+        vm.setHotPotatoRounds(1)
+        vm.setHotPotatoPenalty(HotPotatoPenalty.NONE)
+        vm.startHotPotatoMatch()
+        vm.startHotPotatoRound()
+        vm.markHotPotatoWord(WordOutcome.GUESSED)
+        advanceTimeBy(95_000L)
+        runCurrent()
+        vm.advanceAfterHotPotatoExplosion()
+
+        assertEquals(3, vm.uiState.value.matchHistory.size)
+        assertEquals("HOT_POTATO", vm.uiState.value.matchHistory.first().gameMode)
+
+        // Delete single entry
+        vm.deleteMatchHistoryEntry("old_1")
+        assertEquals(2, vm.uiState.value.matchHistory.size)
+        assertEquals(2, historyRepo.loadHistory().size)
+
+        // Clear all
+        vm.clearMatchHistory()
+        assertTrue(vm.uiState.value.matchHistory.isEmpty())
+        assertTrue(historyRepo.loadHistory().isEmpty())
+
+        // Russian pluralization for matches
+        assertEquals("1 матч", formatMatchesCount(1))
+        assertEquals("2 матча", formatMatchesCount(2))
+        assertEquals("5 матчей", formatMatchesCount(5))
+        assertEquals("11 матчей", formatMatchesCount(11))
+        assertEquals("21 матч", formatMatchesCount(21))
     }
 
     @Test

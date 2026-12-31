@@ -16,10 +16,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
@@ -76,6 +78,7 @@ import com.aliasparty.game.ui.components.rememberSwipeCardTrigger
 import com.aliasparty.game.ui.theme.AccentOnPrimary
 import com.aliasparty.game.ui.theme.AccentPrimary
 import com.aliasparty.game.ui.theme.AccentPrimaryLight
+import com.aliasparty.game.ui.theme.AdaptiveScreenContent
 import com.aliasparty.game.ui.theme.GuessedGreen
 import com.aliasparty.game.ui.theme.OnGuessedGreen
 import com.aliasparty.game.ui.theme.PartyBackground
@@ -87,7 +90,10 @@ import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
+import com.aliasparty.game.ui.theme.bottomBarSafePadding
+import com.aliasparty.game.ui.theme.rememberAdaptiveMetrics
 import com.aliasparty.game.ui.theme.teamColor
+import com.aliasparty.game.ui.theme.topBarSafePadding
 import com.aliasparty.game.ui.util.triggerBombVibration
 
 @Composable
@@ -169,16 +175,19 @@ private fun HotPotatoReadyContent(
     onStartRound: () -> Unit,
     onRequestExit: () -> Unit
 ) {
+    val metrics = rememberAdaptiveMetrics()
     val activeTeam = uiState.currentTeam
     val activeColor = teamColor(activeTeam?.colorIndex ?: 0)
 
     Scaffold(
         containerColor = PartyBackground,
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .topBarSafePadding()
+                    .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -213,7 +222,9 @@ private fun HotPotatoReadyContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .bottomBarSafePadding()
+                        .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Button(
                         onClick = onStartRound,
@@ -224,7 +235,7 @@ private fun HotPotatoReadyContent(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .height(metrics.buttonHeight)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Whatshot,
@@ -241,15 +252,15 @@ private fun HotPotatoReadyContent(
             }
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
+        AdaptiveScreenContent(modifier = Modifier.padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = metrics.horizontalPadding, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
+            ) {
             HotPotatoScoreboardPills(uiState = uiState)
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -348,6 +359,7 @@ private fun HotPotatoReadyContent(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                     )
                 }
+            }
             }
         }
     }
@@ -468,16 +480,20 @@ private fun HotPotatoPlayingContent(
     onWordOutcome: (WordOutcome) -> Unit,
     onRequestExit: () -> Unit
 ) {
+    val metrics = rememberAdaptiveMetrics()
     val swipeTrigger = rememberSwipeCardTrigger()
 
-    Scaffold(containerColor = PartyBackground) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    Scaffold(
+        containerColor = PartyBackground,
+        contentWindowInsets = WindowInsets.safeDrawing
+    ) { innerPadding ->
+        AdaptiveScreenContent(modifier = Modifier.padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = metrics.horizontalPadding, vertical = if (metrics.isCompactHeight) 10.dp else 14.dp),
+                verticalArrangement = Arrangement.spacedBy(if (metrics.isCompactHeight) 8.dp else 12.dp)
+            ) {
             // Top HUD
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -638,7 +654,7 @@ private fun HotPotatoPlayingContent(
                     ),
                     modifier = Modifier
                         .weight(0.44f)
-                        .height(56.dp)
+                        .height(metrics.buttonHeight)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
@@ -661,7 +677,7 @@ private fun HotPotatoPlayingContent(
                     ),
                     modifier = Modifier
                         .weight(0.56f)
-                        .height(56.dp)
+                        .height(metrics.buttonHeight)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
@@ -676,6 +692,7 @@ private fun HotPotatoPlayingContent(
                 }
             }
         }
+        }
     }
 }
 
@@ -686,6 +703,7 @@ private fun HotPotatoExplodedContent(
     onOpenGoldenMoments: () -> Unit,
     onAdvance: () -> Unit
 ) {
+    val metrics = rememberAdaptiveMetrics()
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         triggerBombVibration(context)
@@ -722,13 +740,16 @@ private fun HotPotatoExplodedContent(
 
     Scaffold(
         containerColor = bgColor,
+        contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             Surface(color = bgColor) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .bottomBarSafePadding()
+                        .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     if (uiState.lastRoundMoments.isNotEmpty()) {
                         Button(
@@ -740,7 +761,7 @@ private fun HotPotatoExplodedContent(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(56.dp)
+                                .height(metrics.buttonHeight)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Mic,
@@ -765,7 +786,7 @@ private fun HotPotatoExplodedContent(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .height(metrics.buttonHeight)
                     ) {
                         Text(
                             text = buttonText,
@@ -786,13 +807,16 @@ private fun HotPotatoExplodedContent(
             }
         }
     ) { innerPadding ->
-        Column(
+        AdaptiveScreenContent(
             modifier = Modifier
-                .fillMaxSize()
                 .background(bgColor)
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = metrics.horizontalPadding, vertical = if (metrics.isCompactHeight) 14.dp else 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -906,6 +930,7 @@ private fun HotPotatoExplodedContent(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+        }
         }
     }
 }

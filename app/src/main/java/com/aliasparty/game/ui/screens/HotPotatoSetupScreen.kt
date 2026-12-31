@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
@@ -56,6 +58,7 @@ import com.aliasparty.game.ui.components.SoundPackCard
 import com.aliasparty.game.ui.theme.AccentOnPrimary
 import com.aliasparty.game.ui.theme.AccentPrimary
 import com.aliasparty.game.ui.theme.AccentPrimaryLight
+import com.aliasparty.game.ui.theme.AdaptiveScreenContent
 import com.aliasparty.game.ui.theme.PartyBackground
 import com.aliasparty.game.ui.theme.PartyCoral
 import com.aliasparty.game.ui.theme.PartySurface
@@ -63,7 +66,10 @@ import com.aliasparty.game.ui.theme.PartySurfaceElevated
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
+import com.aliasparty.game.ui.theme.bottomBarSafePadding
+import com.aliasparty.game.ui.theme.rememberAdaptiveMetrics
 import com.aliasparty.game.ui.theme.teamColor
+import com.aliasparty.game.ui.theme.topBarSafePadding
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -83,15 +89,18 @@ fun HotPotatoSetupScreen(
     onToggleGoldenMoments: (Boolean) -> Unit,
     onStartMatch: () -> Unit
 ) {
+    val metrics = rememberAdaptiveMetrics()
     val settings = uiState.settings
 
     Scaffold(
         containerColor = PartyBackground,
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .topBarSafePadding()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
@@ -120,7 +129,9 @@ fun HotPotatoSetupScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .bottomBarSafePadding(includeIme = true)
+                        .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Button(
                         onClick = onStartMatch,
@@ -134,7 +145,7 @@ fun HotPotatoSetupScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .height(metrics.buttonHeight)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Whatshot,
@@ -151,14 +162,14 @@ fun HotPotatoSetupScreen(
             }
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+        AdaptiveScreenContent(modifier = Modifier.padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = metrics.horizontalPadding, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
+            ) {
             // Players / Teams
             Surface(
                 shape = RoundedCornerShape(20.dp),
@@ -418,6 +429,7 @@ fun HotPotatoSetupScreen(
             )
 
             Spacer(modifier = Modifier.height(8.dp))
+            }
         }
     }
 }

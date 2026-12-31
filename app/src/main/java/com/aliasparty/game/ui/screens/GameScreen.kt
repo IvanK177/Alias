@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
@@ -62,6 +64,7 @@ import com.aliasparty.game.ui.components.SwipeableWordDeck
 import com.aliasparty.game.ui.components.rememberSwipeCardTrigger
 import com.aliasparty.game.ui.theme.AccentPrimary
 import com.aliasparty.game.ui.theme.AccentPrimaryLight
+import com.aliasparty.game.ui.theme.AdaptiveScreenContent
 import com.aliasparty.game.ui.theme.GuessedGreen
 import com.aliasparty.game.ui.theme.OnGuessedGreen
 import com.aliasparty.game.ui.theme.PartyBackground
@@ -72,6 +75,7 @@ import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
+import com.aliasparty.game.ui.theme.rememberAdaptiveMetrics
 import com.aliasparty.game.ui.theme.teamColor
 
 @Composable
@@ -121,17 +125,21 @@ fun GameScreen(
         )
     }
 
+    val metrics = rememberAdaptiveMetrics()
     val activeTeam = uiState.currentTeam
     val activeTeamColor = teamColor(activeTeam?.colorIndex ?: 0)
 
-    Scaffold(containerColor = PartyBackground) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    Scaffold(
+        containerColor = PartyBackground,
+        contentWindowInsets = WindowInsets.safeDrawing
+    ) { innerPadding ->
+        AdaptiveScreenContent(modifier = Modifier.padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = metrics.horizontalPadding, vertical = if (metrics.isCompactHeight) 10.dp else 14.dp),
+                verticalArrangement = Arrangement.spacedBy(if (metrics.isCompactHeight) 8.dp else 12.dp)
+            ) {
             // Top HUD: team, timer, close button
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -339,7 +347,7 @@ fun GameScreen(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
+                        .height(metrics.buttonHeight)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
@@ -362,7 +370,7 @@ fun GameScreen(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
+                        .height(metrics.buttonHeight)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
@@ -376,6 +384,7 @@ fun GameScreen(
                     )
                 }
             }
+        }
         }
     }
 }

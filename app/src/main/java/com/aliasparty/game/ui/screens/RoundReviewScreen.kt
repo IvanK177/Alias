@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
@@ -53,6 +55,7 @@ import com.aliasparty.game.data.model.formatPointsDelta
 import com.aliasparty.game.ui.theme.AccentOnPrimary
 import com.aliasparty.game.ui.theme.AccentPrimary
 import com.aliasparty.game.ui.theme.AccentPrimaryLight
+import com.aliasparty.game.ui.theme.AdaptiveScreenContent
 import com.aliasparty.game.ui.theme.GuessedGreen
 import com.aliasparty.game.ui.theme.PartyBackground
 import com.aliasparty.game.ui.theme.PartyGold
@@ -62,6 +65,8 @@ import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
+import com.aliasparty.game.ui.theme.bottomBarSafePadding
+import com.aliasparty.game.ui.theme.rememberAdaptiveMetrics
 import com.aliasparty.game.ui.theme.teamColor
 
 @Composable
@@ -73,6 +78,7 @@ fun RoundReviewScreen(
 ) {
     BackHandler { /* require confirming round results */ }
 
+    val metrics = rememberAdaptiveMetrics()
     val activeTeam = uiState.currentTeam
     val activeColor = teamColor(activeTeam?.colorIndex ?: 0)
     val deltaColor by animateColorAsState(
@@ -87,12 +93,15 @@ fun RoundReviewScreen(
 
     Scaffold(
         containerColor = PartyBackground,
+        contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
             Surface(color = PartyBackground) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                        .bottomBarSafePadding()
+                        .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Button(
                         onClick = onConfirmResults,
@@ -103,7 +112,7 @@ fun RoundReviewScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .height(metrics.buttonHeight)
                     ) {
                         Text(
                             text = if (willWin) "Показать победителя" else "Следующий раунд",
@@ -124,13 +133,13 @@ fun RoundReviewScreen(
             }
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        AdaptiveScreenContent(modifier = Modifier.padding(innerPadding)) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = metrics.horizontalPadding),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             item {
                 Spacer(modifier = Modifier.height(12.dp))
                 Column(
@@ -450,6 +459,7 @@ fun RoundReviewScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
+            }
             }
         }
     }

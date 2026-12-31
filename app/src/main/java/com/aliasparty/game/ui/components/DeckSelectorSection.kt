@@ -54,6 +54,7 @@ import com.aliasparty.game.ui.theme.SkipRed
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
+import com.aliasparty.game.ui.theme.rememberAdaptiveMetrics
 
 @Composable
 fun DeckSelectorSection(
@@ -64,6 +65,7 @@ fun DeckSelectorSection(
     onClearAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val metrics = rememberAdaptiveMetrics()
     val selectedWordsTotal = selectedCategories.sumOf { categoryWordCounts[it] ?: 0 }
     val allSelected = selectedCategories.size == GameCategories.ALL.size
     val noneSelected = selectedCategories.isEmpty()
@@ -76,7 +78,7 @@ fun DeckSelectorSection(
             .wrapContentHeight()
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(metrics.cardPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header + quick select all / clear buttons
@@ -125,9 +127,10 @@ fun DeckSelectorSection(
                 }
             }
 
-            // Compact 2-column grid (no borders, no subtitles; soft indigo tint when selected)
+            // Adaptive grid: 1 column on very narrow phones (< 340dp), 2 columns otherwise
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                GameCategories.DECKS.chunked(2).forEach { rowDecks ->
+                val columns = if (metrics.isVeryNarrowWidth) 1 else 2
+                GameCategories.DECKS.chunked(columns).forEach { rowDecks ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -147,7 +150,7 @@ fun DeckSelectorSection(
                                     .fillMaxHeight()
                             )
                         }
-                        if (rowDecks.size == 1) {
+                        if (columns == 2 && rowDecks.size == 1) {
                             Box(modifier = Modifier.weight(1f))
                         }
                     }

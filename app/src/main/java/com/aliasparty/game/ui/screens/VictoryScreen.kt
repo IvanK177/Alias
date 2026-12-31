@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +53,7 @@ import com.aliasparty.game.data.model.formatWordsCount
 import com.aliasparty.game.ui.theme.AccentOnPrimary
 import com.aliasparty.game.ui.theme.AccentPrimary
 import com.aliasparty.game.ui.theme.AccentPrimaryLight
+import com.aliasparty.game.ui.theme.AdaptiveScreenContent
 import com.aliasparty.game.ui.theme.PartyBackground
 import com.aliasparty.game.ui.theme.PartyCoral
 import com.aliasparty.game.ui.theme.PartyGold
@@ -60,6 +63,7 @@ import com.aliasparty.game.ui.theme.PartySurfaceElevated
 import com.aliasparty.game.ui.theme.TextMuted
 import com.aliasparty.game.ui.theme.TextPrimary
 import com.aliasparty.game.ui.theme.TextSecondary
+import com.aliasparty.game.ui.theme.rememberAdaptiveMetrics
 import com.aliasparty.game.ui.theme.teamColor
 
 @Composable
@@ -71,6 +75,7 @@ fun VictoryScreen(
 ) {
     BackHandler(onBack = onBackHome)
 
+    val metrics = rememberAdaptiveMetrics()
     val sortedTeams = uiState.teams.sortedByDescending { it.score }
     val winner = uiState.winnerTeam ?: sortedTeams.firstOrNull()
     val nominations = uiState.matchNominations
@@ -80,17 +85,20 @@ fun VictoryScreen(
         "Классика+"
     }
 
-    Scaffold(containerColor = PartyBackground) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(PartyBackground)
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    Scaffold(
+        containerColor = PartyBackground,
+        contentWindowInsets = WindowInsets.safeDrawing
+    ) { innerPadding ->
+        AdaptiveScreenContent(modifier = Modifier.padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(PartyBackground)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = metrics.horizontalPadding, vertical = if (metrics.isCompactHeight) 16.dp else 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
+            ) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Box(
@@ -284,7 +292,7 @@ fun VictoryScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .height(metrics.buttonHeight)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Mic,
@@ -309,7 +317,7 @@ fun VictoryScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(metrics.buttonHeight)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Replay,
@@ -332,7 +340,7 @@ fun VictoryScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(metrics.buttonHeight)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Home,
@@ -346,6 +354,7 @@ fun VictoryScreen(
                     )
                 }
             }
+        }
         }
     }
 }

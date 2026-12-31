@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -345,156 +346,169 @@ private fun WordCardFace(
         color = cardColor,
         shadowElevation = 0.dp
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Top badges: category + optional points value
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFEFEFF4),
-                    modifier = Modifier.wrapContentHeight()
-                ) {
-                    Text(
-                        text = word.category,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = WordCardMutedInk,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isCompactCard = maxHeight < 300.dp || maxWidth < 290.dp
+            val cardPadH = if (isCompactCard) 14.dp else 20.dp
+            val cardPadV = if (isCompactCard) 14.dp else 20.dp
+            val wordScaleAdjust = if (isCompactCard) -5f else 0f
+            val tabooChipFont = if (isCompactCard) 12.sp else 13.sp
+            val tabooPad = if (isCompactCard) 10.dp else 14.dp
 
-                if (showVariablePoints) {
-                    val badgeColor = pointsBadgeColor(word.points)
-                    val badgeInk = if (word.points == 2) WordCardInk else Color.White
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = cardPadH, vertical = cardPadV),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Top badges: category + optional points value
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = badgeColor,
+                        color = Color(0xFFEFEFF4),
                         modifier = Modifier.wrapContentHeight()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Star,
-                                contentDescription = null,
-                                tint = badgeInk,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = formatPoints(word.points),
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = badgeInk
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Center main word with smart sizing for long Russian words
-            val wordFontSize = remember(word.word) {
-                val longestToken = word.word.split(" ").maxOfOrNull { it.length } ?: word.word.length
-                when {
-                    longestToken >= 15 || word.word.length >= 20 -> 26.sp
-                    longestToken >= 12 || word.word.length >= 16 -> 30.sp
-                    longestToken >= 9 -> 34.sp
-                    else -> 38.sp
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = word.word,
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = wordFontSize,
-                        lineHeight = (wordFontSize.value + 6f).sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp
-                    ),
-                    color = WordCardInk,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight()
-                )
-            }
-
-            // Bottom optional Taboo section (flat, no borders, wraps naturally)
-            if (showTaboo) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFFFF1F2))
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Block,
-                            contentDescription = null,
-                            tint = SkipRed,
-                            modifier = Modifier.size(16.dp)
-                        )
                         Text(
-                            text = "НЕЛЬЗЯ ГОВОРИТЬ",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp
-                            ),
-                            color = SkipRed
+                            text = word.category,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = WordCardMutedInk,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        word.taboo.forEach { forbidden ->
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color.White,
-                                modifier = Modifier.wrapContentHeight()
+                    if (showVariablePoints) {
+                        val badgeColor = pointsBadgeColor(word.points)
+                        val badgeInk = if (word.points == 2) WordCardInk else Color.White
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = badgeColor,
+                            modifier = Modifier.wrapContentHeight()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = badgeInk,
+                                    modifier = Modifier.size(14.dp)
+                                )
                                 Text(
-                                    text = forbidden,
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold
+                                    text = formatPoints(word.points),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Bold
                                     ),
-                                    color = WordCardInk,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    color = badgeInk
                                 )
                             }
                         }
                     }
                 }
-            } else {
-                Spacer(modifier = Modifier.height(8.dp))
+
+                // Center main word with smart sizing for long Russian words and compact screens
+                val wordFontSize = remember(word.word, wordScaleAdjust) {
+                    val longestToken = word.word.split(" ").maxOfOrNull { it.length } ?: word.word.length
+                    val base = when {
+                        longestToken >= 15 || word.word.length >= 20 -> 26f
+                        longestToken >= 12 || word.word.length >= 16 -> 30f
+                        longestToken >= 9 -> 34f
+                        else -> 38f
+                    }
+                    (base + wordScaleAdjust).coerceAtLeast(20f).sp
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(vertical = if (isCompactCard) 8.dp else 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = word.word,
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = wordFontSize,
+                            lineHeight = (wordFontSize.value + 6f).sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp
+                        ),
+                        color = WordCardInk,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight()
+                    )
+                }
+
+                // Bottom optional Taboo section (flat, no borders, wraps naturally)
+                if (showTaboo) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFFFFF1F2))
+                            .padding(horizontal = tabooPad, vertical = tabooPad),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(if (isCompactCard) 6.dp else 10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Block,
+                                contentDescription = null,
+                                tint = SkipRed,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "НЕЛЬЗЯ ГОВОРИТЬ",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.6.sp
+                                ),
+                                color = SkipRed
+                            )
+                        }
+
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            word.taboo.forEach { forbidden ->
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color.White,
+                                    modifier = Modifier.wrapContentHeight()
+                                ) {
+                                    Text(
+                                        text = forbidden,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = tabooChipFont,
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        color = WordCardInk,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(
+                                            horizontal = if (isCompactCard) 9.dp else 12.dp,
+                                            vertical = if (isCompactCard) 4.dp else 6.dp
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.height(if (isCompactCard) 4.dp else 8.dp))
+                }
             }
         }
     }

@@ -110,7 +110,7 @@ data class MatchSettings(
 ) {
     companion object {
         const val MIN_TEAMS = 2
-        const val MAX_TEAMS = 6
+        const val MAX_TEAMS = 16
 
         val DURATION_OPTIONS = listOf(30, 45, 60, 90)
         val TARGET_SCORE_OPTIONS = listOf(20, 30, 40, 50, 75)
@@ -118,8 +118,8 @@ data class MatchSettings(
         val HOT_POTATO_ROUNDS_OPTIONS = listOf(3, 5, 7, 10)
 
         fun defaultTeams(): List<Team> = listOf(
-            Team(id = 1, name = "Неоновые лисы", score = 0, colorIndex = 0),
-            Team(id = 2, name = "Диско-панды", score = 0, colorIndex = 1)
+            Team(id = 1, name = "Игрок 1", score = 0, colorIndex = 0),
+            Team(id = 2, name = "Игрок 2", score = 0, colorIndex = 1)
         )
     }
 }
@@ -218,7 +218,8 @@ data class GameUiState(
     val matchNominations: MatchNominations = MatchNominations(),
     val lastRoundMoments: List<GoldenMoment> = emptyList(),
     val allMatchMoments: List<GoldenMoment> = emptyList(),
-    val isRecordingAudio: Boolean = false
+    val isRecordingAudio: Boolean = false,
+    val matchHistory: List<MatchHistoryEntry> = emptyList()
 ) {
     val currentTeam: Team?
         get() = teams.getOrNull(currentTeamIndex)

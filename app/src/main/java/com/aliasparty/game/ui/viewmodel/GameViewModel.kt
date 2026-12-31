@@ -19,6 +19,9 @@ import com.aliasparty.game.data.model.GameUiState
 import com.aliasparty.game.data.model.GoldenMomentsBuilder
 import com.aliasparty.game.data.model.HotPotatoPenalty
 import com.aliasparty.game.data.model.HotPotatoPhase
+import com.aliasparty.game.data.model.MatchHistoryEntry
+import com.aliasparty.game.data.model.MatchHistoryNominations
+import com.aliasparty.game.data.model.MatchHistoryTeam
 import com.aliasparty.game.data.model.MatchNominations
 import com.aliasparty.game.data.model.MatchSettings
 import com.aliasparty.game.data.model.MatchStatsCollector
@@ -31,7 +34,10 @@ import com.aliasparty.game.data.model.WordItem
 import com.aliasparty.game.data.model.WordOutcome
 import com.aliasparty.game.data.model.WordTimeSpan
 import com.aliasparty.game.data.repository.AssetGameDataRepository
+import com.aliasparty.game.data.repository.FileMatchHistoryRepository
 import com.aliasparty.game.data.repository.GameDataRepository
+import com.aliasparty.game.data.repository.InMemoryMatchHistoryRepository
+import com.aliasparty.game.data.repository.MatchHistoryRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -51,7 +57,8 @@ class GameViewModel(
     private val timeProvider: () -> Long = { System.currentTimeMillis() },
     private val soundEngine: SoundEngine = NoOpSoundEngine,
     private val roundRecorder: RoundRecorder = NoOpRoundRecorder,
-    private val ioDispatcher: CoroutineDispatcher? = null
+    private val ioDispatcher: CoroutineDispatcher? = null,
+    private val historyRepository: MatchHistoryRepository = InMemoryMatchHistoryRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(GameUiState())
@@ -71,15 +78,6 @@ class GameViewModel(
     private val roundAmplitudeSamples = mutableListOf<AmplitudeSample>()
     private val roundWordSpans = mutableListOf<WordTimeSpan>()
 
-    private val fallbackTeamNames = listOf(
-        "Неоновые лисы",
-        "Диско-панды",
-        "Космо-коты",
-        "Мега-пингвины",
-        "Турбо-еноты",
-        "Звёздные альпаки"
-    )
-
     init {
         soundEngine.setSoundPack(_uiState.value.settings.soundPack)
         loadData()
@@ -89,13 +87,76 @@ class GameViewModel(
         val dispatcher = ioDispatcher
         if (dispatcher != null) {
             viewModelScope.launch {
-                val result = withContext(dispatcher) {
-                    runCatching { repository.loadGameDatabase() }
+                val (result, history) = withContext(dispatcher) {
+                    val dbResult = runCatching { repository.loadGameDatabase() }
+                    val loadedHistory = runCatching { historyRepository.loadHistory() }.getOrDefault(emptyList())
+                    dbResult to loadedHistory
                 }
+                _uiState.update { it.copy(matchHistory = history) }
                 applyLoadedDatabase(result)
             }
         } else {
+            val loadedHistory = runCatching { historyRepository.loadHistory() }.getOrDefault(emptyList())
+            _uiState.update { it.copy(matchHistory = loadedHistory) }
             applyLoadedDatabase(runCatching { repository.loadGameDatabase() })
+        }
+    }
+
+    fun deleteMatchHistoryEntry(entryId: String) {
+        val updated = _uiState.value.matchHistory.filterNot { it.id == entryId }
+        _uiState.update { it.copy(matchHistory = updated) }
+        persistHistory(updated)
+    }
+
+    fun clearMatchHistory() {
+        _uiState.update { it.copy(matchHistory = emptyList()) }
+        persistHistory(emptyList())
+    }
+
+    private fun recordCompletedMatch(
+        gameMode: GameMode,
+        winner: Team,
+        teams: List<Team>,
+        totalRounds: Int,
+        selectedCategories: Set<String>,
+        nominations: MatchNominations
+    ) {
+        val now = timeProvider()
+        val entry = MatchHistoryEntry(
+            id = "${now}_${gameMode.name}",
+            playedAtMillis = now,
+            gameMode = gameMode.name,
+            winnerName = winner.name,
+            winnerScore = winner.score,
+            totalRounds = totalRounds,
+            teams = teams.sortedByDescending { it.score }.map {
+                MatchHistoryTeam(name = it.name, score = it.score, colorIndex = it.colorIndex)
+            },
+            selectedCategories = selectedCategories.toList().sorted(),
+            nominations = MatchHistoryNominations(
+                killerWord = nominations.killerWord?.word,
+                killerWordDurationMillis = nominations.killerWord?.durationMillis,
+                machineGunTeam = nominations.machineGun?.teamName,
+                machineGunStreak = nominations.machineGun?.streakCount,
+                machineGunAvgSeconds = nominations.machineGun?.avgSecondsPerWord,
+                skipMasterTeam = nominations.skipMaster?.teamName,
+                skipMasterCount = nominations.skipMaster?.skipCount
+            )
+        )
+        val updated = (listOf(entry) + _uiState.value.matchHistory)
+            .take(MatchHistoryRepository.MAX_HISTORY_ENTRIES)
+        _uiState.update { it.copy(matchHistory = updated) }
+        persistHistory(updated)
+    }
+
+    private fun persistHistory(entries: List<MatchHistoryEntry>) {
+        val dispatcher = ioDispatcher
+        if (dispatcher != null) {
+            viewModelScope.launch(dispatcher) {
+                historyRepository.saveHistory(entries)
+            }
+        } else {
+            historyRepository.saveHistory(entries)
         }
     }
 
@@ -136,12 +197,17 @@ class GameViewModel(
             val currentTeams = state.settings.teams
             if (currentTeams.size >= MatchSettings.MAX_TEAMS) return@update state
             val newId = nextTeamId++
-            val nameIndex = (newId - 1) % fallbackTeamNames.size
+            val existingNames = currentTeams.map { it.name.trim() }.toSet()
+            val nextNumber = (1..MatchSettings.MAX_TEAMS)
+                .firstOrNull { "Игрок $it" !in existingNames }
+                ?: (currentTeams.size + 1)
             val usedColors = currentTeams.map { it.colorIndex }.toSet()
-            val colorIndex = (0..5).firstOrNull { it !in usedColors } ?: (currentTeams.size % 6)
+            val colorIndex = (0 until MatchSettings.MAX_TEAMS)
+                .firstOrNull { it !in usedColors }
+                ?: (currentTeams.size % MatchSettings.MAX_TEAMS)
             val newTeam = Team(
                 id = newId,
-                name = fallbackTeamNames[nameIndex],
+                name = "Игрок $nextNumber",
                 score = 0,
                 colorIndex = colorIndex
             )
@@ -551,6 +617,14 @@ class GameViewModel(
                     nextWord = null
                 )
             }
+            recordCompletedMatch(
+                gameMode = GameMode.CLASSIC,
+                winner = updatedActiveTeam,
+                teams = updatedTeams,
+                totalRounds = state.roundNumber,
+                selectedCategories = state.settings.selectedCategories,
+                nominations = nominations
+            )
         } else {
             val nextIndex = (activeIndex + 1) % updatedTeams.size
             val nextModifier = if (state.settings.modifiersEnabled) drawNextModifier() else null
@@ -879,6 +953,16 @@ class GameViewModel(
                     nextWord = null
                 )
             }
+            if (winner != null) {
+                recordCompletedMatch(
+                    gameMode = GameMode.HOT_POTATO,
+                    winner = winner,
+                    teams = state.teams,
+                    totalRounds = state.hotPotatoTotalRounds,
+                    selectedCategories = state.settings.selectedCategories,
+                    nominations = nominations
+                )
+            }
         }
     }
 
@@ -1013,7 +1097,7 @@ class GameViewModel(
 
     private fun normalizeTeams(teams: List<Team>): List<Team> =
         teams.mapIndexed { index, team ->
-            val cleanName = team.name.trim().ifEmpty { "Команда ${index + 1}" }
+            val cleanName = team.name.trim().ifEmpty { "Игрок ${index + 1}" }
             team.copy(name = cleanName, score = 0)
         }
 
@@ -1083,7 +1167,8 @@ class GameViewModelFactory(
                 repository = AssetGameDataRepository(appContext),
                 soundEngine = SoundPoolManager(appContext),
                 roundRecorder = MediaRoundRecorder(appContext),
-                ioDispatcher = Dispatchers.IO
+                ioDispatcher = Dispatchers.IO,
+                historyRepository = FileMatchHistoryRepository(appContext)
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")

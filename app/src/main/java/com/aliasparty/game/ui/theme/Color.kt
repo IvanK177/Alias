@@ -41,14 +41,24 @@ val TextPrimary = Color(0xFFF4F4F6)
 val TextSecondary = Color(0xFF9CA3AF)
 val TextMuted = Color(0xFF6B7280)
 
-// Team accent palette
+// Participant accent palette (16 distinct high-contrast colors)
 val TeamColors = listOf(
-    Color(0xFF6366F1),
-    Color(0xFFEF4444),
-    Color(0xFF16A34A),
-    Color(0xFFF59E0B),
-    Color(0xFF38BDF8),
-    Color(0xFFC084FC)
+    Color(0xFF6366F1), // Indigo
+    Color(0xFFEF4444), // Red
+    Color(0xFF16A34A), // Emerald
+    Color(0xFFF59E0B), // Amber
+    Color(0xFF38BDF8), // Sky
+    Color(0xFFC084FC), // Purple
+    Color(0xFFEC4899), // Pink
+    Color(0xFF14B8A6), // Teal
+    Color(0xFFF97316), // Orange
+    Color(0xFF84CC16), // Lime
+    Color(0xFF06B6D4), // Cyan
+    Color(0xFFFB7185), // Rose
+    Color(0xFF8B5CF6), // Violet
+    Color(0xFFEAB308), // Yellow
+    Color(0xFF3B82F6), // Blue
+    Color(0xFFD946EF)  // Fuchsia
 )
 
 fun teamColor(index: Int): Color = TeamColors[index.mod(TeamColors.size)]

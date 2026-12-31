@@ -20,6 +20,7 @@ import com.aliasparty.game.ui.screens.GoldenMomentsScreen
 import com.aliasparty.game.ui.screens.HomeScreen
 import com.aliasparty.game.ui.screens.HotPotatoGameScreen
 import com.aliasparty.game.ui.screens.HotPotatoSetupScreen
+import com.aliasparty.game.ui.screens.MatchHistoryScreen
 import com.aliasparty.game.ui.screens.MatchSetupScreen
 import com.aliasparty.game.ui.screens.RoundPrepScreen
 import com.aliasparty.game.ui.screens.RoundReviewScreen
@@ -38,6 +39,7 @@ object AliasRoutes {
     const val GOLDEN_MOMENTS_ROUND = "golden_moments_round"
     const val GOLDEN_MOMENTS_MATCH = "golden_moments_match"
     const val VICTORY = "victory"
+    const val HISTORY = "history"
 }
 
 @Composable
@@ -80,7 +82,19 @@ fun AliasNavGraph() {
                 onHotPotatoSelected = {
                     navController.navigate(AliasRoutes.HOT_POTATO_SETUP)
                 },
+                onOpenHistory = {
+                    navController.navigate(AliasRoutes.HISTORY)
+                },
                 onSelectSoundPack = viewModel::setSoundPack
+            )
+        }
+
+        composable(AliasRoutes.HISTORY) {
+            MatchHistoryScreen(
+                entries = uiState.matchHistory,
+                onDeleteEntry = viewModel::deleteMatchHistoryEntry,
+                onClearAll = viewModel::clearMatchHistory,
+                onBack = { navController.popBackStack() }
             )
         }
 
